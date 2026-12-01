@@ -39,6 +39,7 @@
       "sentence-length": {
         "max": 90
       },
+      "max-kanji-continuous-len": false,
       "ja-no-redundant-expression": {
         "dictOptions": {
           "dict5": {

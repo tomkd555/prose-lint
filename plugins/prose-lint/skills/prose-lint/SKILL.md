@@ -263,7 +263,7 @@ rule id:
   `ja-no-redundant-expression` runs without its 〜を行う dictionary; the
   reader judges the light verb (`light-verb` in the reference).
 - Advisory - each needs judgement: `no-doubled-joshi`, `no-doubled-conjunction`,
-  `sentence-length` (90 characters), `max-ten`, `max-kanji-continuous-len`,
+  `sentence-length` (90 characters), `max-ten`,
   `no-ai-hype-expressions`, `ai-tech-writing-guideline`, `ai-words-ja/no-ai-words`,
   `@textlint-ja/no-synonyms` and `ja-no-weak-phrase`. `ja-no-weak-phrase`
   reports かもしれない, と思う and their kin, and was a blocking rule up to
@@ -456,7 +456,7 @@ still rewritten once, in the main pass.
 
 ```
 prose-lint-run uv run {NJ}/lint.py --genre business --reading-load --json <file> > <tmp>/nj-1.json
-prose-lint-run uv run python -c "import json,sys;d=json.load(open(sys.argv[1],encoding='utf-8'));d.pop('paragraphs',None);print(json.dumps(d,ensure_ascii=False))" <tmp>/nj-1.json
+prose-lint-run uv run python -c "import json,sys;d=json.load(open(sys.argv[1],encoding='utf-8'));d.pop('paragraphs',None);r=d.get('reading_load') or {};r['findings']=[f for f in r.get('findings',[]) if f['category']!='kanji_run'];s=r.get('stats') or {};s.get('by_category',{}).pop('kanji_run',None);s['total']=len(r['findings']);print(json.dumps(d,ensure_ascii=False))" <tmp>/nj-1.json
 ```
 
 `--genre business` selects natural-japanese's business profile, which mainly
@@ -480,7 +480,7 @@ up most of the file. Two lanes come out.
   `だけでなく…も` across the document, fires at three occurrences, and sets the
   severity by their share of all sentences.
 - The reading-load lane (`--reading-load`): a sentence over 90 characters, a
-  buried enumeration, a kanji run, a double negative, a chain of の. From
+  buried enumeration, a double negative, a chain of の. From
   natural-japanese 1.6.4 it also flags a sentence inside parentheses
   (`sentence_in_paren`). Judge each
   hit against the nine checks of 「読みやすさの点検」 in §5 of the same file,

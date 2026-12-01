@@ -80,7 +80,7 @@ JA_BLOCKING = {
 }
 JA_ADVISORY = {
     "no-doubled-joshi", "no-doubled-conjunction", "sentence-length", "max-ten",
-    "max-kanji-continuous-len", "no-ai-hype-expressions", "ai-tech-writing-guideline",
+    "no-ai-hype-expressions", "ai-tech-writing-guideline",
     "no-ai-words", "no-synonyms", "ja-no-weak-phrase",
 }
 # A line ending in one of these ends its sentence, so the next line starts a new one.
