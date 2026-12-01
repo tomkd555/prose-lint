@@ -47,7 +47,7 @@ trap 'rmdir "$lock"' EXIT
 log="$H/setup.log"
 export PATH="$PATH:$H/bin"
 
-UV=0.13.6
+UV=0.13.10
 if ! command -v uv >/dev/null 2>&1; then
   case "$(uname -m)" in arm64 | aarch64) arch=aarch64 ;; *) arch=x86_64 ;; esac
   case "$(uname -s)" in
@@ -57,12 +57,12 @@ if ! command -v uv >/dev/null 2>&1; then
   esac
   # SHA-256 from the .sha256 file beside each asset of the uv release.
   case "$asset" in
-    uv-x86_64-pc-windows-msvc.zip) sum=a2a8820d5eea32f08ef467ef3b7f66883a9b076d5737a2fc2fbb5f458d1bb50f ;;
-    uv-aarch64-pc-windows-msvc.zip) sum=c2426c0c8e28b53d8c440e47a18d96ad4db51e159866c0e81435b196d7f0081c ;;
-    uv-x86_64-unknown-linux-gnu.tar.gz) sum=f29c3e94ffabd7e6f3ba521dba169a9b7ec12100bf3257087f0f24f6123f3645 ;;
-    uv-aarch64-unknown-linux-gnu.tar.gz) sum=229e194255c7958d86d56e8790d969a6f74736592133f0dfd0076f754c642c1d ;;
-    uv-x86_64-apple-darwin.tar.gz) sum=63ba17fdda55ad1a230d4b37fc6017ffa10c23688c83818bd3bfdf914c652a02 ;;
-    uv-aarch64-apple-darwin.tar.gz) sum=60fbd5c8a1ed681845eea28d9d622fcde03c51e91a43465b64a1e17db1ed3472 ;;
+    uv-x86_64-pc-windows-msvc.zip) sum=297b3881fe1adfb922becc2c1613202abb41dc83ea5ff43d472aa087ca1f8683 ;;
+    uv-aarch64-pc-windows-msvc.zip) sum=f223bcd3fa010174ffeeb885cc1d5334bb81388640c65baa5b8b42b47017337e ;;
+    uv-x86_64-unknown-linux-gnu.tar.gz) sum=bf65ac1a0af10f92c522d91ac096c7c0a39657647b155577e7836c2cbbb4526c ;;
+    uv-aarch64-unknown-linux-gnu.tar.gz) sum=14590f644805a6234ffe071154340669e38137f38e60aa9629690119704107d2 ;;
+    uv-x86_64-apple-darwin.tar.gz) sum=153e03197588204c04fc4c81cc4bafbfa4280222a385e4ee36a87aeec0ae63b4 ;;
+    uv-aarch64-apple-darwin.tar.gz) sum=e419bf07533bdbf48795fc793601c834dd79db57a8c49ce8e25cfe3a8639958d ;;
   esac
   tmp=$(mktemp -d)
   if curl -fsSL -o "$tmp/$asset" "https://github.com/astral-sh/uv/releases/download/$UV/$asset" &&

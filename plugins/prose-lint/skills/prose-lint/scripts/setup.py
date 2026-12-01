@@ -36,22 +36,22 @@ HOME = Path(os.environ.get("PROSE_LINT_HOME") or Path.home() / ".prose-lint")
 PLUGIN_JSON = Path(__file__).resolve().parents[3] / ".claude-plugin" / "plugin.json"
 WINDOWS = sys.platform == "win32"
 
-VALE = "3.25.1"
-NODE = "v24.22.2"
+VALE = "3.29.0"
+NODE = "v26.14.0"
 # SHA-256 from vale_<VALE>_checksums.txt and node's SHASUMS256.txt.
 SHA256 = {
-    f"vale_{VALE}_Linux_64-bit.tar.gz": "4bf5c5176b682b1da0830f471584d3494f1c2e27ee3029e1ad6f6661d4962182",
-    f"vale_{VALE}_Linux_arm64.tar.gz": "2a69755b68118c612c455fc0c5ea1b9438519aa1c852e3fb303b3ad97141bbb0",
-    f"vale_{VALE}_Windows_64-bit.zip": "5f4b5cefee5d0f7ee0621d7cc035886515888fd732c4e8add36d3c922f2adc68",
-    f"vale_{VALE}_Windows_arm64.zip": "d9182694306dfb9f8f22c27504822cd7829c42d969e13a20f2302bc989e93005",
-    f"vale_{VALE}_macOS_64-bit.tar.gz": "e27097e84a812d45546de8d6a4ffa75538cab39c96f79b153b601240f8cefaf9",
-    f"vale_{VALE}_macOS_arm64.tar.gz": "fbcaa68d9b9e229b9c8dc918f209e93572ce943039700b7e04a423ff12f684cd",
-    f"node-{NODE}-darwin-arm64.tar.gz": "aa9549349e47dffaa42dcf95d6e06ade8c4bdafc980979883b88767670df385a",
-    f"node-{NODE}-darwin-x64.tar.gz": "d5e336d588c45be0c37dbd52cc29895593009ca4997a77a1fd02815131ed0e52",
-    f"node-{NODE}-linux-arm64.tar.gz": "95c264150aceb7f3437a29fd6984924f5f8d1511ea3cbd6c508b83f6c555dae2",
-    f"node-{NODE}-linux-x64.tar.gz": "361718c444e49af2ca5a110c83ba6a8901143f23ab285ebbef0341f391f482a9",
-    f"node-{NODE}-win-arm64.zip": "f47968c213105077f64c6510f007632c0ca2574802a0b5067c327c49abe1c468",
-    f"node-{NODE}-win-x64.zip": "ca1bff5d8ead13c9f2ea404a176db46bd430704d5b5113734049fa365e7799e2",
+    f"vale_{VALE}_Linux_64-bit.tar.gz": "00356ae1bacd1160aa415664f3ed0d34ce9ef5319c61d31123a97366ea1a2f64",
+    f"vale_{VALE}_Linux_arm64.tar.gz": "ffff63b3aaf97ca3c7e0a0c5226a8ddf7c21f21f1695e40461b0037d2189ba74",
+    f"vale_{VALE}_Windows_64-bit.zip": "5977efcb833248b69c870759c74d368cdaf8845103ac59b986cad1467affc1a0",
+    f"vale_{VALE}_Windows_arm64.zip": "139641ed5ef31b6a4b05b93570aa1be4246e64816c55fe20724abd07821d2c7c",
+    f"vale_{VALE}_macOS_64-bit.tar.gz": "5c983d634074ea0a7a9b40e6450dff1035f2b406a3f79b130ec4cddd8ff14675",
+    f"vale_{VALE}_macOS_arm64.tar.gz": "62b0eb911aa9255ad4520afa5284d0b8a27f11eea5ffe40390a1eaaca9baab73",
+    f"node-{NODE}-darwin-arm64.tar.gz": "1c65aaa7d4f1a86e3448f09c536ea45f6e23e2ef472390eee080e9a8deb9a1fe",
+    f"node-{NODE}-darwin-x64.tar.gz": "beb83702da2b17cef03a9b714ece776ccdc4cc424c21d6403e4f5d12d9a74ce8",
+    f"node-{NODE}-linux-arm64.tar.gz": "206121672327663b8b41d73a3a72bd412f4e5d336aad55cbdb3abe4af06787c7",
+    f"node-{NODE}-linux-x64.tar.gz": "a7fa9204c3f21869de0e3e6658ad8fbd119ade99de373d5791c3b72a7f34341c",
+    f"node-{NODE}-win-arm64.zip": "0ac064b041fe012ca8f95ee97f021f1d9538bb01b891d069a26a1874d1a17c20",
+    f"node-{NODE}-win-x64.zip": "3a86e25cddbf8d669289f91130c59ba6b0d4a0f4726a5a1d85f26ea50806920c",
 }
 
 
