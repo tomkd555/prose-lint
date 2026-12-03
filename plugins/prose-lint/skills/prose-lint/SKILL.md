@@ -1,7 +1,7 @@
 ---
 name: prose-lint
 description: >-
-  Runs the wording linters on a file or pasted text and picks the ones the text's language calls for. For Japanese: a style settled first (genre, reader, 文体 and where the words come from, or style=<name> from a calling skill) that every rewrite is written to; a reader in a fresh context that finds translationese from a sourced reference and judges each sentence against exemplar passages of present-day Japanese for the style (公用文, a 通知, a council report, a white paper, a government technical guide, a review article, two incident reports and award-winning papers); a flow check that counts how the sentences end, join and vary in length, read by paragraph before the fixes and compared with the original after them, so a rewrite keeps how sure each sentence is, how it ties to the next and how much it holds; a norm check that lays the rates of ordinary forms (clause joints, connectives, demonstratives, the passive, noun-and-する verbs) beside a baseline counted from news text and marks a text that leaves them out; a 読点 fix, a script that deletes by a fixed table the 読点 business writers leave out and lists each one; a register of 13 translationese forms; textlint with the technical-writing, JTF, AI-writing and AI-words presets, the kana rules of 内閣訓令 and い抜き・さ入れ・フィラー; a register of rejected wordings; natural-japanese's lint with its naturalness score; a sudachipy morphology lint for 公用文作成の考え方 and house rules; an academic mode for papers, theses and reports; and, for blog posts, essays and slide decks (a .pptx included), stop-ai-slop-jp's phrase register, its structure patterns read by the reader and its five-axis score. For English: a reader in a fresh context, textlint, the register's negation row, and vale with proselint, ai-tells and five house rules. For a translation in either direction: a script and a reader in a fresh context that compare the target with its source, and one rewrite pass. Triggers on 「textlint かけて」「lint して」「lint 回して」「校正して」「表記チェック」「vale かけて」「否定形を消して」「否定で定義した文を直して」「AI っぽさを消して」「論文調にして」「論文向けの表現に直して」「レポートの文体にして」「学術的な表現に」「口語表現を直して」「翻訳調を直して」「直訳っぽい」「翻訳っぽい」「英語の直訳になっている」「AI臭を消して」「ブログを直して」「スライドの文言を直して」「翻訳をチェックして」「訳文を確認して」「この翻訳を見て」「無機質な文章を直して」「文章が硬い」「ぶつ切りを直して」「文のつながりを見て」, "run textlint", "lint this file", "proofread this", "check this English draft", "check this translation", "does this read as AI-written". Use it whenever the user names a linter or asks for a wording check on a document.
+  Runs the wording linters on a file or pasted text and picks the ones the text's language calls for. For Japanese: a style settled first (genre, reader, 文体 and where the words come from, or style=<name> from a calling skill) that every rewrite is written to; a reader in a fresh context that finds translationese from a sourced reference and judges each sentence against exemplar passages of present-day Japanese for the style (公用文, a 通知, a council report, a white paper, a government technical guide, a review article, two incident reports and award-winning papers); a flow check that counts how the sentences end, join and vary in length, read by paragraph before the fixes and compared with the original after them, so a rewrite keeps how sure each sentence is, how it ties to the next and how much it holds; a norm check that lays the rates of ordinary forms (clause joints, connectives, demonstratives, the passive, noun-and-する verbs) beside a baseline counted from news text and marks a text that leaves them out; a 読点 fix, a script that deletes by a fixed table the 読点 business writers leave out and lists each one; a register of 13 translationese forms; textlint with the technical-writing, JTF, AI-writing and AI-words presets, the kana rules of 内閣訓令 and い抜き・さ入れ・フィラー; a register of rejected wordings; natural-japanese's lint with its naturalness score; a sudachipy morphology lint for 公用文作成の考え方 and house rules; an academic mode for papers, theses and reports; and, for blog posts, essays and slide decks (a .pptx included), stop-ai-slop-jp's phrase register, its structure patterns read by the reader and its five-axis score. For English: a reader in a fresh context, textlint, the register's negation row, and vale with proselint, ai-tells and six house rules. For a translation in either direction: a script and a reader in a fresh context that compare the target with its source, and one rewrite pass. Triggers on 「textlint かけて」「lint して」「lint 回して」「校正して」「表記チェック」「vale かけて」「否定形を消して」「否定で定義した文を直して」「AI っぽさを消して」「論文調にして」「論文向けの表現に直して」「レポートの文体にして」「学術的な表現に」「口語表現を直して」「翻訳調を直して」「直訳っぽい」「翻訳っぽい」「英語の直訳になっている」「AI臭を消して」「ブログを直して」「スライドの文言を直して」「翻訳をチェックして」「訳文を確認して」「この翻訳を見て」「無機質な文章を直して」「文章が硬い」「ぶつ切りを直して」「文のつながりを見て」, "run textlint", "lint this file", "proofread this", "check this English draft", "check this translation", "does this read as AI-written". Use it whenever the user names a linter or asks for a wording check on a document.
 ---
 
 # Prose lint
@@ -1055,11 +1055,12 @@ Four styles run:
   vale's own `Vale.Repetition` for a word typed twice.
 - `ai-tells` (https://github.com/tbhb/vale-ai-tells): the signs of LLM-written
   English.
-- `AISigns`: three house rules shipped in `assets/vale/styles/AISigns` for
+- `AISigns`: four house rules shipped in `assets/vale/styles/AISigns` for
   what ai-tells leaves out. `AISigns.Chatbot` reports the model talking about
   itself or a token pasted from a chat interface. `AISigns.Emoji` reports an
   emoji in a heading or list item. `AISigns.CommaCount` reports five or more
-  commas in one sentence.
+  commas in one sentence. `AISigns.LongCommaSentence` reports a sentence of 20
+  or more words that holds a comma.
 - `JaEnglish`: two house rules shipped in `assets/vale/styles/JaEnglish` for
   English shaped by a Japanese draft. `JaEnglish.Wasei` reports "hearing" for a
   client interview; a public hearing and hearing loss stay.
@@ -1112,6 +1113,9 @@ from the message's opening words, which name the family:
   - `AI urgency`
   - `AISigns.Chatbot`
   - `AISigns.Emoji`
+  - `AISigns.LongCommaSentence`: split the sentence. Give the part after the
+    comma a sentence of its own, or set a list out as a list. Keep each fact
+    and the tie between the parts, such as a reason or an order.
 
   Fix them; a hit inside a quotation or on a term of art stays, with that
   reason.
@@ -1185,8 +1189,8 @@ With the `elements-of-style:writing-clearly-and-concisely` skill installed
 layer; without it, read for needless words, passive voice that hides the actor,
 and vague nouns yourself. Then read once for the signs that need a reader:
 
-- clauses joined by a comma alone (a comma splice, which the comma count
-  passes at one or two commas)
+- clauses joined by a comma alone (a comma splice of under 20 words, which
+  both comma rules pass)
 - three items where two or four were the truth
 - a paragraph that opens with a claim and closes with its restatement
 - headings that all take the same shape

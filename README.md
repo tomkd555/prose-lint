@@ -41,7 +41,7 @@ The skill detects the document's language and runs the layers for that language.
 | 読点 | `touten.py --fix` deletes the 読点 that business writers leave out, such as the one in 「応答時間が、夕方に悪化しています。」. It works from a fixed table, changes no word, and lists each 読点 it took. | |
 | natural-japanese | Its lint and its naturalness score | |
 | Modes | Translationese, academic writing, and blog posts and slide decks (a `.pptx` included) | |
-| vale | | proselint, ai-tells and five house rules |
+| vale | | proselint, ai-tells and six house rules |
 
 A translation in either direction is compared with its source first. For the details, `plugins/prose-lint/skills/prose-lint/SKILL.md` describes each layer, and the `references/` folder beside it holds the sources behind the rules.
 
