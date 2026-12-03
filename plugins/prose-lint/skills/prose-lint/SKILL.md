@@ -1,26 +1,27 @@
 ---
 name: prose-lint
 description: >-
-  Runs the wording linters on a file or pasted text and picks the ones the text's language calls for. For Japanese: a style settled first (genre, reader, 文体 and where the words come from, or style=<name> from a calling skill) that every rewrite is written to; a reader in a fresh context that finds translationese from a sourced reference and judges each sentence against exemplar passages of present-day Japanese for the style (公用文, a 通知, a council report, a white paper, a government technical guide, a review article, two incident reports and award-winning papers); a flow check that counts how the sentences end, join and vary in length, read by paragraph before the fixes and compared with the original after them, so a rewrite keeps how sure each sentence is, how it ties to the next and how much it holds; a norm check that lays the rates of ordinary forms (clause joints, connectives, demonstratives, the passive, noun-and-する verbs) beside a baseline counted from news text and marks a text that leaves them out; a 読点 fix, a script that deletes by a fixed table the 読点 business writers leave out and lists each one; a register of 13 translationese forms; textlint with the technical-writing, JTF, AI-writing and AI-words presets, the kana rules of 内閣訓令 and い抜き・さ入れ・フィラー; a register of rejected wordings; natural-japanese's lint with its naturalness score; a sudachipy morphology lint for 公用文作成の考え方 and house rules; an academic mode for papers, theses and reports; and, for blog posts, essays and slide decks (a .pptx included), stop-ai-slop-jp's phrase register, its structure patterns read by the reader and its five-axis score. For English: a reader in a fresh context, textlint, the register's negation row, and vale with proselint, ai-tells and six house rules. For a translation in either direction: a script and a reader in a fresh context that compare the target with its source, and one rewrite pass. Triggers on 「textlint かけて」「lint して」「lint 回して」「校正して」「表記チェック」「vale かけて」「否定形を消して」「否定で定義した文を直して」「AI っぽさを消して」「論文調にして」「論文向けの表現に直して」「レポートの文体にして」「学術的な表現に」「口語表現を直して」「翻訳調を直して」「直訳っぽい」「翻訳っぽい」「英語の直訳になっている」「AI臭を消して」「ブログを直して」「スライドの文言を直して」「翻訳をチェックして」「訳文を確認して」「この翻訳を見て」「無機質な文章を直して」「文章が硬い」「ぶつ切りを直して」「文のつながりを見て」, "run textlint", "lint this file", "proofread this", "check this English draft", "check this translation", "does this read as AI-written". Use it whenever the user names a linter or asks for a wording check on a document.
+  Runs the wording linters on a file or pasted text and picks the ones the text's language calls for. For Japanese, it first settles a style: the genre, the reader, the 文体 and where the words come from. A calling skill can pass style=<name> instead. Every rewrite is written to that style. A reader in a fresh context finds translationese from a sourced reference. It also judges each sentence against exemplar passages of present-day Japanese for the style. The exemplars are 公用文, a 通知, a council report and a white paper. They also include a government technical guide, a review article, two incident reports and award-winning papers. A flow check counts how the sentences end, join and vary in length. Its counts are read by paragraph before the fixes and compared with the original after them. So a rewrite keeps how sure each sentence is. It also keeps how the sentence ties to the next and how much it holds. A norm check lays the rates of ordinary forms beside a baseline counted from news text. The forms are clause joints, connectives, demonstratives, the passive and noun-and-する verbs. The check marks a text that leaves them out. A 読点 fix is a script that deletes by a fixed table the 読点 business writers leave out. It lists each one. A register holds 13 translationese forms. textlint runs the technical-writing, JTF, AI-writing and AI-words presets. It also runs the kana rules of 内閣訓令 and い抜き・さ入れ・フィラー. A register holds rejected wordings. natural-japanese gives its lint and its naturalness score. A sudachipy morphology lint checks 公用文作成の考え方 and house rules. An academic mode serves papers, theses and reports. Blog posts, essays and slide decks (a .pptx included) get stop-ai-slop-jp's phrase register and its five-axis score. The reader also reads them for its structure patterns. For English, it runs a reader in a fresh context, textlint and the register's negation row. vale runs with proselint, ai-tells and six house rules. A translation in either direction goes to a script and a reader in a fresh context. Both compare the target with its source. One rewrite pass follows. Japanese triggers: 「textlint かけて」「lint して」「lint 回して」「校正して」「表記チェック」「vale かけて」「否定形を消して」「否定で定義した文を直して」「AI っぽさを消して」「論文調にして」「論文向けの表現に直して」「レポートの文体にして」「学術的な表現に」「口語表現を直して」「翻訳調を直して」「直訳っぽい」「翻訳っぽい」「英語の直訳になっている」「AI臭を消して」「ブログを直して」「スライドの文言を直して」「翻訳をチェックして」「訳文を確認して」「この翻訳を見て」「無機質な文章を直して」「文章が硬い」「ぶつ切りを直して」「文のつながりを見て」. English triggers: "run textlint", "lint this file" and "proofread this". Also "check this English draft", "check this translation" and "does this read as AI-written". Use it whenever the user names a linter or asks for a wording check on a document.
 ---
 
 # Prose lint
 
-Runs the linters over one text on demand, settles which config the text's
+Runs the linters over one text on demand. Settles which config the text's
 language calls for, and rules on every hit. Read `{SKILL_DIR}` below as the
-absolute path of this skill's directory, and `{HOME}` as `$PROSE_LINT_HOME`, or
-`~/.prose-lint` when that is unset.
+absolute path of this skill's directory. Read `{HOME}` as `$PROSE_LINT_HOME`,
+or `~/.prose-lint` when that is unset.
 
 ## Step 0 - setup
 
-The plugin's SessionStart hook sets up the linters in the background, on the
-first session after an install or an update. It fetches uv when none is on
-PATH and runs `scripts/setup.py`, which copies the textlint and vale configs
-and the registers to `{HOME}`, downloads vale and Node with npm under `{HOME}`
-when they are not on PATH, and runs `npm install` and `vale sync`.
-`{HOME}/.setup-version` names the plugin version of the last setup that
-finished. When it is missing or older than this plugin, as after an install
-in the running session, run the hook's script and wait for it:
+The plugin's SessionStart hook sets up the linters in the background. It does
+so on the first session after an install or an update. It fetches uv when none
+is on PATH and runs `scripts/setup.py`. That script copies the textlint and
+vale configs and the registers to `{HOME}`. It downloads vale and Node with npm
+under `{HOME}` when they are not on PATH. It also runs `npm install` and
+`vale sync`. `{HOME}/.setup-version` names the plugin version of the last setup
+that finished. After an install in the running session, that file is missing
+or older than this plugin. When it is missing or older, run the hook's script
+and wait for it:
 
 ```
 bash {SKILL_DIR}/../../hooks/session-start.sh
@@ -28,34 +29,35 @@ bash {SKILL_DIR}/../../hooks/session-start.sh
 
 It prints the log's path and every `skip` or `fail` line. The plugin's other
 hooks (`hooks/lint.py`) run textlint and the register on each file Claude
-writes, on each Japanese reply, and on plans and questions before they reach
-the user; this skill runs every layer. A skill copied by
-hand has no hook; run `uv run python {SKILL_DIR}/scripts/setup.py` there. It
-takes the plugin's `agents` folder with it, copied to `{SKILL_DIR}/../../agents`,
-where the launch fallback of Step 3a reads the reader definitions. A
-layer whose tool is still missing is reported as skipped in the final report;
-the other layers still run.
+writes and on each Japanese reply. These hooks also run textlint and the
+register on plans and questions before those reach the user. This skill runs
+every layer. A skill copied by hand has no hook; run
+`uv run python {SKILL_DIR}/scripts/setup.py` there. Such a skill takes the
+plugin's `agents` folder with it, copied to `{SKILL_DIR}/../../agents`. The
+launch fallback of Step 3a reads the reader definitions there. A layer whose
+tool is still missing is reported as skipped in the final report; the other
+layers still run.
 
-The commands below start with `prose-lint-run`, which the plugin puts on PATH:
-it adds the uv, vale and Node that setup downloaded. A skill copied by hand
-drops it.
+The commands below start with `prose-lint-run`. The plugin puts that command
+on PATH. The command adds the uv, vale and Node that setup downloaded. A skill
+copied by hand drops it.
 
 natural-japanese (https://github.com/coji/natural-japanese, MIT, coji) ships
 in `{SKILL_DIR}/vendor/natural-japanese`. `{NJ}` below is its `scripts`
 directory. Its `SKILL.md` is renamed `guide.md` there, so Claude Code does not
-load it as a second skill; natural-japanese's `SKILL.md` below, and a mention
-of `SKILL.md` in its own files, mean that file.
+load it as a second skill. natural-japanese's `SKILL.md` below, and a mention
+of `SKILL.md` in its own files, mean `guide.md`.
 
 ## Step 1 - settle the target
 
 The target is the path in the request, or else the file the conversation is
-working on. With neither, ask which text to lint. Pasted text goes to a `.md`
-file in a temporary directory first, because textlint, vale and the scripts
-all read files.
+working on. With neither, ask which text to lint. textlint, vale and the
+scripts all read files. So pasted text goes to a `.md` file in a temporary
+directory first.
 
-A request that hands over a source and its translation, or asks for a
-translation, goes to Step 3c first. The target is the translation, and Step 2
-routes it after that step.
+A request that hands over a source and its translation goes to Step 3c first.
+So does a request that asks for a translation. The target is the translation,
+and Step 2 routes it after that step.
 
 A PowerPoint file goes to a `.md` file in a temporary directory too:
 
@@ -67,15 +69,16 @@ prose-lint-run uv run {SKILL_DIR}/scripts/pptx_text.py --flat <deck.pptx> <tmp>/
 Each slide becomes a `## Slide <n>` section. The title placeholder gives one
 `### ` heading per paragraph or line break; a title drawn in a text box is a
 `- ` item. Every other paragraph and line break of a shape or a group is a `- `
-item, each table a Markdown table whose first row becomes its header row, and
-the speaker notes follow under `### Notes`. A picture leaves a
+item. Each table is a Markdown table whose first row becomes its header row.
+The speaker notes follow under `### Notes`. A picture leaves a
 `<!-- picture -->` line on its slide, and a chart or SmartArt a
 `<!-- chart or SmartArt -->` line. `deck-flat.md` writes each paragraph of a
-table cell as a `- ` item instead and leaves the comment lines out, for textlint
-alone: textlint's sentence rules skip the cells of a Markdown table, and a
-comment line between two items splits a list for its list rules. The script names on stderr, by slide, each
-chart or SmartArt whose text it could not read; say so in the report. It prints
-`ja` or `en`, and that settles Step 2 for the deck.
+table cell as a `- ` item instead and leaves the comment lines out. That file
+is for textlint alone. textlint's sentence rules skip the cells of a Markdown
+table. A comment line between two items splits a list for textlint's list
+rules. The script names on stderr, by slide, each chart or SmartArt whose text
+it could not read. Say so in the report. The script prints `ja` or `en`, and
+that settles Step 2 for the deck.
 
 The layers run on that file, every fix is applied to it, and the second runs
 read it. The report gives each finding and each rewrite by its slide. The deck
@@ -92,8 +95,8 @@ English:
 prose-lint-run uv run python -c "import re,sys;t=open(sys.argv[1],encoding='utf-8').read();b=len(re.sub(r'\s','',t));print('ja' if len(re.findall('[ぁ-ゟ]',t))*10>b else 'en')" <file>
 ```
 
-It counts hiragana alone on purpose: the Japanese an English document quotes is
-terminology - kanji and katakana, almost no hiragana - so an English document
+It counts hiragana alone on purpose. The Japanese an English document quotes
+is terminology: kanji and katakana, almost no hiragana. So an English document
 holding a dozen Japanese terms still routes to English.
 
 A mixed document runs once, under its majority language. Findings that land on a
@@ -101,22 +104,24 @@ quotation in the other language get dropped.
 
 A Japanese text also runs in **academic mode** in two cases. The user asks for
 the register of a paper, thesis or report: 論文調, 論文向け, レポートの文体,
-学術的な表現 or 口語表現を直して. Or the text is plainly one: a 参考文献 or
-引用文献 section together with 本研究, 本稿 or 本論文 in the body. The report
-says which of the two put the run in academic mode. Academic mode adds one
-step to 3a and changes some rulings; the other layers run as usual.
+学術的な表現 or 口語表現を直して. Or the text is plainly one. That means a
+参考文献 or 引用文献 section together with 本研究, 本稿 or 本論文 in the
+body. The report says which of the two put the run in academic mode. Academic
+mode adds one step to 3a and changes some rulings; the other layers run as
+usual.
 
-A Japanese text also gets a **style** before any layer runs: what the document
-is and who reads it, its 文体, and where its words come from. The reader in
-Step 3a judges the text against it, and every rewrite is written to it. A
-calling skill can name it with `style=<name>`; otherwise settle it from the
-request, the file name, the headings and the text, and state it in one line at
+A Japanese text also gets a **style** before any layer runs. The style covers
+what the document is and who reads it. It also covers the document's 文体 and
+where its words come from. The reader in Step 3a judges the text against the
+style, and every rewrite is written to it. A calling skill can name the style
+with `style=<name>`. Otherwise settle it from the request, the file name, the
+headings and the text. State the style in one line at
 the head of the report (「style: business - 設計書、読み手は開発者、常体、IT の
 用語はカタカナ」).
 
 | Style | Signals | 文体 | Words |
 | --- | --- | --- | --- |
-| `business`, the default | 設計書, 仕様書, 手順書, 報告書, 計画書, 議事録, README, a work email | the one most body sentences end in | the reader's field terms in the form the field writes them: an engineer's katakana term (スクリーンショット, コンポーネント, デプロイ) over a 漢語 rendering; a 漢語 predicate where the sentence carries weight |
+| `business`, the default | 設計書, 仕様書, 手順書, 報告書, 計画書, 議事録, README, a work email | the one most body sentences end in | the reader's field terms in the form the field writes them. For an engineer, that is a katakana term (スクリーンショット, コンポーネント, デプロイ) over a 漢語 rendering. A 漢語 predicate where the sentence carries weight |
 | `paper` | `style=paper` from a calling skill: a business document for print or hand-over | 常体 in the である form throughout | as `business` |
 | `official` | 通知, 規程, 要綱, a notice from an organisation to the public | the one most body sentences end in | the words of 公用文, and 外来語 only where the reader knows them |
 | `academic` | the academic-mode signals above | 常体 in the である form | the academic register |
@@ -127,27 +132,35 @@ The `article` and `slides` styles also run the stop-ai-slop-jp layer in Step
 3a.
 
 `{SKILL_DIR}/references/exemplars-japanese.md` quotes present-day Japanese
-that institutions and award committees hold up as well written: 公用文 and a
-通知 for `official`, a council report, a white paper, a government technical
-guide, a review article and two incident reports for `business`, award-winning papers for
-`academic`, and writing for the general public for `article`, and the
-business or public group for `slides`. Passages 2.4 to 2.7, 4.3 and 4.4 show a
-writer weighing a choice or a cause, with the endings and the joins that
-carry it; 2.6 grades certainty by a scale the report states, and 1.4 is the
-preamble of a 通知, each paragraph opening from the one before. Its section 0 names the groups each style reads. Each passage names its source and the features to take from it.
+that institutions and award committees hold up as well written. It quotes these
+for each style:
+
+- `official`: 公用文 and a 通知.
+- `business`: a council report, a white paper, a government technical guide, a
+  review article and two incident reports.
+- `academic`: award-winning papers.
+- `article`: writing for the general public.
+- `slides`: the business or public group.
+
+Passages 2.4 to 2.7, 4.3 and 4.4 show a writer weighing a choice or a cause.
+They also show the endings and the joins that carry the weighing. Passage 2.6
+grades certainty by a scale the report states. Passage 1.4 is the preamble of a
+通知, each paragraph opening from the one before. The file's section 0 names the
+groups each style reads. Each passage names its source and the features to
+take from it.
 
 A sentence off the style's 文体 is a finding. In `paper` a です・ます sentence
-gets rewritten; in the others the minority 文体 does, unless a quotation or a
-direct address explains it. In `article` the spoken-register rows of the
-register stay where the text is casual by design.
+gets rewritten. In the others the minority 文体 gets rewritten, unless a
+quotation or a direct address explains it. In `article` the spoken-register
+rows of the register stay where the text is casual by design.
 
 ## Step 3a - Japanese
 
 Launch the reader first, in the background, then run the mechanical layers
 while it reads; the review comes last. Each layer reports suspicions; the
 ruling on each hit is yours and goes in the report. Start fixing once the
-reader has returned and the review is done: the reader reads the file as it
-stands, and a sentence fixed for one layer's hit gets rewritten again for the
+reader has returned and the review is done. The reader reads the file as it
+stands. And a sentence fixed for one layer's hit gets rewritten again for the
 next. With the whole ledger in hand, each sentence is rewritten once in the
 main pass, against all its hits.
 
@@ -155,58 +168,61 @@ Before the first Edit, copy the file to `<tmp>/original.md`. The flow check
 after the fixes compares the two.
 
 A hit names a wording. The sentence around it also does a job in its
-paragraph: it says how sure the writer is, gives a reason, sets a limit, or
-ties the next sentence to the last. Every layer below takes wordings out, and
-no layer before 1.11.0 looked at what went out with them, so a run could clear
-its ledger and leave a list of bare statements. Three measurements for 1.11.0
-are in `{SKILL_DIR}/references/flow-japanese.md`, section 1. The mechanical
-layers flagged 45 of the 74 sentences in this skill's own exemplar passages,
-19 of them under a rule this file said to fix. A report written under this
-plugin's hooks held 0.46 clause joints a sentence, where the human-written
-documents measured hold 0.75 to 1.63. And the naturalness score read 96.9 on a
-memo whose sentences ran 30 characters on average. So a ruling of "fix" means
-this: take the wording out and keep the job, as "Writing a fix" sets out.
-Where a layer leaves a hit to judgement, a sentence that reads well and does
-its job is kept, with that as the reason. Where a layer says a hit is fixed
-or rewritten, that ruling stands, and the fix keeps the job.
+paragraph. That sentence says how sure the writer is, gives a reason, or sets
+a limit. Or it ties the next sentence to the last. Every layer below takes
+wordings out. No layer before 1.11.0 looked at what went out with them. So a
+run could clear its ledger and leave a list of bare statements. Three
+measurements for 1.11.0 are in `{SKILL_DIR}/references/flow-japanese.md`,
+section 1. The mechanical layers flagged 45 of the 74 sentences in this
+skill's own exemplar passages. Of the 45, 19 were flagged under a rule this
+file said to fix. A report written under this plugin's hooks held 0.46 clause
+joints a sentence. The human-written documents measured hold 0.75 to 1.63. And
+the naturalness score read 96.9 on a memo whose sentences ran 30 characters on
+average. So a ruling of "fix" means this: take the wording out and keep the
+job. "Writing a fix" sets this out. Where a layer leaves a hit to judgement, a
+sentence that reads well and does its job is kept. That is the stated reason
+for keeping it. Where a layer says a hit is fixed or rewritten, that ruling
+stands, and the fix keeps the job.
 
 The measurements of 1.14.0 are in sections 1 and 4 of the same reference.
 The standard they were taken against is everyday business writing: 43
-documents that companies and JPCERT/CC put out in 2021 (press releases,
-engineering blog posts, security alerts), with 35 documents of ministries and
-public bodies as a second set. Six of the business documents were reduced to
-notes and Claude wrote each again from its notes with no rule in force. Every
-draft holds more sentences and shorter ones: 51 characters at the median
-against the originals' 74, 1.04 clause joints against 1.61, and 2 % of
-sentences of 100 characters or more against 19 %. The drafts open half as
+documents that companies and JPCERT/CC put out in 2021. They are press
+releases, engineering blog posts and security alerts. A second set holds 35
+documents of ministries and public bodies. Six of the business documents were
+reduced to notes and Claude wrote each again from its notes with no rule in
+force. Every draft holds more sentences and shorter ones. The drafts' median
+sentence runs 51 characters against the originals' 74. The drafts hold 1.04
+clause joints against the originals' 1.61. In the drafts 2 % of sentences run
+100 characters or more, against 19 % in the originals. The drafts open half as
 many sentences with a connective. The mechanical layers then flag the
-originals more than the drafts, 1.56 hits a sentence against 0.71:
-`sentence-length` fires on 20 % of the human sentences and 5 % of the drafts',
-`clause_chain` on 26 % and 10 %. Over the 43 documents 64 % of 1,291
+originals more than the drafts: 1.56 hits a sentence against 0.71.
+`sentence-length` fires on 20 % of the human sentences and 5 % of the drafts'.
+`clause_chain` fires on 26 % and 10 %. Over the 43 documents 64 % of 1,291
 sentences drew a hit. So under `sentence-length`, `max-ten`, `clause_chain`,
-`comma_chain` and `ga_conjunction` a hit names a place to read and the ruling
-starts from "stays": the sentence is split or its が cut only where the
-reading finds the topic changing part-way or the reader losing the thread, as
-each rule's entry below says. A count of hits cleared says nothing about how
-the text reads.
+`comma_chain` and `ga_conjunction` a hit names a place to read. The ruling on
+such a hit starts from "stays". The sentence is split or its が cut only where
+the reading finds the topic changing part-way or the reader losing the thread.
+Each rule's entry below says so. A count of hits cleared says nothing about
+how the text reads.
 
 The drafts change words as well. Each holds fewer katakana words than its
 original: ユーザー came back as 利用者, コンテンツ as 内容, ブロックされず as
 遮断されず. A design note written from a brief says 「キャッシュに当たらない」
 for a cache miss and 「既存Redisに同居できます」. The reader's markers
 `field-term`, `katakana`, `figure` and `bare-kanji` (translationese reference,
-section 3.1) cover these, and "Writing a fix" says which word a rewrite takes.
+section 3.1) cover these. "Writing a fix" says which word a rewrite takes.
 
 ### The reader
 
 The other layers match surface forms. The translationese they leave lies in
 word senses and sentence frames, which only a reading finds. A word gets
-picked as the dictionary match of an English one: 提供する for *provide* in 「MWCは製品発表以外にも多くのことを提供する」, where Japanese says
-「多くの見どころがある」. A frame gets built in English order:
+picked as the dictionary match of an English one. One case is 提供する for
+*provide* in 「MWCは製品発表以外にも多くのことを提供する」, where Japanese
+says 「多くの見どころがある」. A frame gets built in English order:
 「この機能はユーザーにデータ出力を可能にします」 for a feature that lets users
-export data. The same word is right in its own sense elsewhere, and the
+export data. The same word is right in its own sense elsewhere. The
 human-written documents the reference measured use the commonest surface forms
-too (において in 47 of 83), so the decision needs the sentence and the document
+too (において in 47 of 83). So the decision needs the sentence and the document
 around it.
 
 Launch `prose-lint:japanese-reader`, `model: opus`, in a fresh context. The agent file holds
@@ -218,21 +234,24 @@ nothing else:
 - `references`: the absolute path of `{SKILL_DIR}/references`.
 - `patterns`: the absolute path in `$PROSE_LINT_PATTERNS`, when that names a file.
 
-It withholds who wrote the text, the task it served, any reason a wording was
-chosen, the lint results and any expected finding. A reader handed those reads
-the intent into each sentence and passes the English frame it sits in.
+The prompt withholds who wrote the text and the task it served. It also
+withholds any reason a wording was chosen, the lint results and any expected
+finding. A reader handed those reads the intent into each sentence and passes
+the English frame it sits in.
 
-When the launch returns "Agent type not found", as in a session that started before the
-plugin was updated, launch `general-purpose` on opus with a prompt made of the body of
-`{SKILL_DIR}/../../agents/japanese-reader.md` below its frontmatter, followed by the fields.
+When the launch returns "Agent type not found", launch `general-purpose` on
+opus. One such case is a session that started before the plugin was updated.
+Give that agent a prompt made of the body of
+`{SKILL_DIR}/../../agents/japanese-reader.md` below its frontmatter, followed
+by the fields.
 
 Its findings join the ledger and are ruled on like any other hit.
 
-The reader reads a document in full on its first run in a session, and again
-when the document changed outside the session. On a later run over a
-document it has already read, such as a revised draft, it takes the second
-read's form (end of "Writing a fix") over the passages changed since that
-run.
+The reader reads a document in full on its first run in a session. It reads
+the document in full again when the document changed outside the session. A
+document the reader has already read, such as a revised draft, can come back
+on a later run. On that run the reader takes the second read's form (end of
+"Writing a fix") over the passages changed since the earlier run.
 
 ### textlint
 
@@ -248,18 +267,21 @@ rule id:
 - Blocking - fix these:
   `ja-no-redundant-expression`, `ja-no-abusage`,
   `ja-no-successive-word`, `no-doubled-conjunctive-particle-ga`,
-  `no-double-negative-ja`, `no-dropping-the-ra`, `@textlint-ja/no-dropping-i`,
-  `@textlint-ja/no-insert-dropping-sa`, `@textlint-ja/no-filler`,
-  `no-mix-dearu-desumasu`, `prefer-tari-tari` (a たり with no partner:
-  rewrite with the pair, 読んだり書いたりする, or without たり), and the kana rules: `ja-keishikimeishi`,
-  `ja-hiragana-hojodoushi`, `ja-hiragana-daimeishi`, `ja-hiragana-fukushi`
-  and `prh`. The four hiragana rules and prh together restate 「公用文における
+  `no-double-negative-ja` and `no-dropping-the-ra`. The tier also holds
+  `@textlint-ja/no-dropping-i`, `@textlint-ja/no-insert-dropping-sa`,
+  `@textlint-ja/no-filler`, `no-mix-dearu-desumasu` and `prefer-tari-tari`.
+  `prefer-tari-tari` reports a たり with no partner: rewrite with the pair,
+  読んだり書いたりする, or without たり. The kana rules are blocking too:
+  `ja-keishikimeishi`, `ja-hiragana-hojodoushi`, `ja-hiragana-daimeishi`,
+  `ja-hiragana-fukushi` and `prh`. The four hiragana rules and prh together
+  restate 「公用文における
   漢字使用等について」(平成22年内閣訓令第1号) 別紙. prh carries the
   conjunctions, auxiliaries and the fixed phrases of its item キ. Those
   phrases include 但し, 出来る, 様に, 通り and 致します. Each prh message names
-  the item it comes from. The fukushi dictionary is the rule's own minus the five words the
-  訓令 keeps in kanji (更に, 既に, 最も, 僅か, 若しくは). A kana rule firing on
-  a proper noun, a legal term or a quotation is kept, with that reason.
+  the item it comes from. The fukushi dictionary is the rule's own minus the
+  five words the 訓令 keeps in kanji. Those words are 更に, 既に, 最も, 僅か
+  and 若しくは. A kana rule firing on a proper noun, a legal term or a
+  quotation is kept, with that reason.
   `ja-no-redundant-expression` runs without its 〜を行う dictionary; the
   reader judges the light verb (`light-verb` in the reference).
 - Advisory - each needs judgement: `no-doubled-joshi`, `no-doubled-conjunction`,
@@ -269,20 +291,21 @@ rule id:
   reports かもしれない, と思う and their kin, and was a blocking rule up to
   1.10.0. A hedge on something the writer knows or decides gets stated
   plainly (「実施したいと思います」 becomes 「実施します」). A hedge that reports
-  how far the evidence goes stays, in the written form the style takes
-  (と考えられる, 可能性がある, 見込みである): cut it and a guess reads as a fact.
-  The rule fired on 「可能性を示唆している」 in an award-winning paper among the
-  exemplars. A `sentence-length` hit on a sentence that reads in one pass,
-  its clauses in the order things happened, stays: the 建議 sets a point at
-  which to check a sentence and no cap (`flow-japanese.md`, section 2.3). `no-ai-words` reports words generated Japanese
-  overuses: a figurative verb (走る, 焼く, 見張る) gets the literal one, and a
-  term the document's field uses in its literal sense (検査, 照合) stays. A particle repeated in a plain list holds; the
-  conjunctive が repeated in one sentence gets fixed. The two AI-writing rules
-  also fire on a negated 完全には and on 必要があります. `no-synonyms` reports
-  two spellings of one word in the document (ユーザー and ユーザ, アプリ and
-  アプリケーション); settle on the spelling the field uses, and keep a pair
-  that names two things, such as a company and its group. Fix the ones that
-  hold and say why the others stay.
+  how far the evidence goes stays. Put it in the written form the style takes
+  (と考えられる, 可能性がある, 見込みである). Cut the hedge and a guess reads as
+  a fact. The rule fired on 「可能性を示唆している」 in an award-winning paper
+  among the exemplars. A `sentence-length` hit stays when the sentence reads
+  in one pass, its clauses in the order things happened. The 建議 sets a point
+  at which to check a sentence and no cap (`flow-japanese.md`, section 2.3).
+  `no-ai-words` reports words generated Japanese overuses. A figurative verb
+  (走る, 焼く, 見張る) gets the literal one. A term the document's field uses
+  in its literal sense (検査, 照合) stays. A particle repeated in a plain list
+  holds; the conjunctive が repeated in one sentence gets fixed. The two
+  AI-writing rules also fire on a negated 完全には and on 必要があります.
+  `no-synonyms` reports two spellings of one word in the document (ユーザー
+  and ユーザ, アプリ and アプリケーション). Settle on the spelling the field
+  uses. Keep a pair that names two things, such as a company and its group.
+  Fix the ones that hold and say why the others stay.
 - Notation - every other rule: punctuation, spacing, numerals. Leave them alone
   unless the user asks for notation.
 
@@ -292,38 +315,40 @@ rule id:
 prose-lint-run uv run {SKILL_DIR}/scripts/register.py <file>
 ```
 
-The register is a Markdown table, or a CSV with the header `Pattern,Instead,Why`,
-of rejected wordings: `$PROSE_LINT_REGISTER`, else `{HOME}/vocabulary.md`, else
-the sample in `assets/`. A CSV headed `Pattern,Instead,Except` lists plain words
-matched as written, and its `Except` column gives the exception shown with each
-hit; `register.py`'s docstring has the rules. A plain word that holds kana
-or kanji is matched on morpheme boundaries, read with sudachipy: the row 語
-matches 「この語は」 and leaves 語った alone, 置き leaves 位置 and 置き換える,
-旅 leaves 旅行, and a verb row written as its stem (述べ) matches every form
-of that verb. Measured for 1.12.0 with one user's register of 344 rows:
-substring matching flagged 92.5 % of 400 news articles, and the boundary test
-dropped 16.4 % of the hits on news text held out of the baseline, each of the
-sampled ones a different word. A word used in its literal sense still
-matches (請求 in 請求書, 事故 in 交通事故), so a row for a figurative use
-needs its `Except` text, and the ruling stays with the reader of the hit. The script prints
-which one it read. The sample carries twelve rows in three groups.
+The register lists rejected wordings. It is a Markdown table, or a CSV with
+the header `Pattern,Instead,Why`. The register file is `$PROSE_LINT_REGISTER`,
+else `{HOME}/vocabulary.md`, else the sample in `assets/`. A CSV headed
+`Pattern,Instead,Except` lists plain words matched as written. Its `Except`
+column gives the exception shown with each hit. `register.py`'s docstring has
+the rules. A plain word that holds kana or kanji is matched on morpheme
+boundaries, read with sudachipy. The row 語 matches 「この語は」 and leaves
+語った alone. The row 置き leaves 位置 and 置き換える, and 旅 leaves 旅行. A
+verb row written as its stem (述べ) matches every form of that verb. The
+measurements for 1.12.0 used one user's register of 344 rows. Substring
+matching flagged 92.5 % of 400 news articles. The boundary test dropped 16.4 %
+of the hits on news text held out of the baseline. Each sampled hit among
+those dropped was a different word. A word used in its literal sense still
+matches (請求 in 請求書, 事故 in 交通事故). So a row for a figurative use needs
+its `Except` text. And the ruling stays with the reader of the hit. The script
+prints which file it read. The sample carries twelve rows in three groups.
 
 - Definition by negation, two rows. The Japanese row on `ではない` also covers
-  `でない`, `じゃない`, `に当たらない`, `該当しない` and `非該当`; the English
+  `でない`, `じゃない`, `に当たらない`, `該当しない` and `非該当`. The English
   row covers `not X but Y`, `X, not Y`, `rather than`, `instead of` and
   `not applicable`. Two forms stay: quoted text, and a verb plainly negated.
-  Every other hit gets rewritten: say what the thing is; where the sentence
-  draws a boundary, name what falls inside it; where it corrects a wrong idea,
-  state the right one and leave the wrong one out. Write the sentence a
-  business document would carry, in the words of the text around it; a
-  template sentence reads as translation. The positive sentence has to say
-  the same thing with the same force, from what the text already holds. Two
-  more forms stay for that reason, each with the reason in the report: a
-  negation that limits the text's own claim, where the positive form would
-  claim more or less (「いつでも通用するような正解があるわけではない。しかし、
-  より望ましい方法は、きっとあるはずである。」 in the exemplars), and a negation
-  whose positive form needs a fact, a plan or a promise the text lacks. In the
-  1.10.0 run on a memo, 「移行そのものの判断は含みません」 came out as
+  Every other hit gets rewritten. Say what the thing is. Where the sentence
+  draws a boundary, name what falls inside it. Where the sentence corrects a
+  wrong idea, state the right one and leave the wrong one out. Write the
+  sentence a business document would carry, in the words of the text around
+  it. A template sentence reads as translation. The positive sentence has to
+  say the same thing with the same force, from what the text already holds.
+  Two more forms stay for that reason, each with the reason in the report.
+  One is a negation that limits the text's own claim, where the positive form
+  would claim more or less. An example is
+  「いつでも通用するような正解があるわけではない。しかし、
+  より望ましい方法は、きっとあるはずである。」 in the exemplars. The other is a
+  negation whose positive form needs a fact, a plan or a promise the text lacks.
+  In the 1.10.0 run on a memo, 「移行そのものの判断は含みません」 came out as
   「移行そのもののご判断は改めてお願いします」, a request the memo never made.
 - The spoken register, four rows: なので and だから at a sentence start, 一番
   before an adjective, ほぼ全部. Rewrite in a formal document; a quotation or
@@ -337,22 +362,22 @@ which one it read. The sample carries twelve rows in three groups.
   - the closing ぜひ〜してみてください
   - the opening 今回は〜について紹介します
 
-  Rewrite each as the row says: name the source or own the claim, list the
-  items, say what changes, say it plainly, delete the boilerplate. A hit
-  inside a quotation stays. Where the text holds no source, no items or no
-  outcome to put in the phrase's place, the phrase stays and the gap goes in
-  the report as a question for the author; cutting it would leave a barer
-  claim than the writer made.
+  Rewrite each as the row says. Name the source or own the claim. List the
+  items. Say what changes. Say the intention plainly. Delete the boilerplate.
+  A hit inside a quotation stays. The phrase stays where the text holds no
+  source, no items or no outcome to put in its place. In that case the gap
+  goes in the report as a question for the author. Cutting the phrase would
+  leave a barer claim than the writer made.
 
 The regex matches surface forms only. The `negated_predicate` id of the
 morphology lint below lists every sentence whose final predicate is negated.
-Read each one and rewrite the ones whose whole content is a denial:
-「〜とは限らない」, 「〜するわけがない」, 「〜を含まない」, 「〜せず」 or
-「〜しない」 used to define a thing or to draw its boundary, and a clause that
-names only what something lacks. The two forms that stay under the negation
-row stay here too. The other rows are handled as the register
-says: kept when the wording fits the context and the reason is stated, otherwise
-rewritten.
+Read each one and rewrite the ones whose whole content is a denial. One kind
+is 「〜とは限らない」, 「〜するわけがない」, 「〜を含まない」, 「〜せず」 or
+「〜しない」 used to define a thing or to draw its boundary. The other kind is
+a clause that names only what something lacks. The two forms that stay under
+the negation row stay here too. The other rows are handled as the register
+says. A hit on one of them is kept when the wording fits the context and the
+reason is stated. Otherwise the hit is rewritten.
 
 ### The translationese register
 
@@ -405,24 +430,24 @@ references; a link in `rules.md` to `references/<file>` means the file beside
 it. The layer runs on the `article` and `slides` styles and on no other.
 
 The register is `$PROSE_LINT_SLOP_REGISTER`, else `{HOME}/slop.md`, else
-`assets/slop.sample.md`: 31 rows restating `phrases.md` and the symbol rules
+`assets/slop.sample.md`. Its 31 rows restate `phrases.md` and the symbol rules
 13 and 14 of `rules.md`. Each hit carries its group in brackets.
 
 - `[Rewrite]`, 10 rows. Rewrite each hit.
 - `[Count]`, 12 rows: ordinary words that become a tell by repetition. Count
-  the hits per article or per paragraph as the row's `Why` says, and rewrite
-  once the count reaches it.
+  the hits per article or per paragraph as the row's `Why` says. Rewrite once
+  the count reaches the number that `Why` gives.
 - `[Read in context]`, 9 rows: forms human writers also use. Rule each by the
   sentence.
 
-The rows were measured on technical books and Wikipedia; blog posts and
+The rows were measured on technical books and Wikipedia. Blog posts and
 essays were not in the measurement, so read each hit with that in mind.
 
-The reader covers what a regex cannot find: the sections of `structures.md`,
-the quick-check points that need a reading, and the metaphor-only words of
-`phrases.md`. Rule its `slop-` findings with the others. A span that rows of
-two registers match, such as the em dash, is one finding, ruled under the
-stricter group.
+The reader covers what a regex cannot find. It covers the sections of
+`structures.md` and the quick-check points that need a reading. It also
+covers the metaphor-only words of `phrases.md`. Rule its `slop-` findings with
+the others. A span that rows of two registers match, such as the em dash, is
+one finding. That finding is ruled under the stricter group.
 
 Where this layer meets another, the rulings go this way:
 
@@ -433,24 +458,24 @@ Where this layer meets another, the rulings go this way:
   that follow what each sentence does.
 - `rules.md` rule 4 asks for hearsay marked as hearsay (らしい, と聞いた). In
   `article` and `slides` it takes the place of the hearsay row's "言い切る"
-  branch: name the source where there is one, and mark hearsay as hearsay
+  branch. Name the source where there is one, and mark hearsay as hearsay
   where there is none.
-- In `slides`, 体言止め in a `### ` title or a `- ` item is the medium's form;
-  the morphology lint reads a deck's `- ` items as body text and leaves
-  `nominal_ending` silent on them. Rule 9's uneven
-  rhythm reads per slide body; the notes read as prose.
+- In `slides`, 体言止め in a `### ` title or a `- ` item is the medium's form.
+  The morphology lint reads a deck's `- ` items as body text and leaves
+  `nominal_ending` silent on them. Rule 9's uneven rhythm reads per slide
+  body; the notes read as prose.
 - The first person, the 毒 and the uneven rhythm of rules 5, 6 and 9 serve an
   article. A business deck keeps the writer's stance and drops the rest; say
   so in the report.
-- Rules 2 and 5 and the first step of the fix order ask for a stance and for
-  people, numbers and failures the writer knows. A rewrite never adds a fact,
-  a number, an anecdote or an opinion the text lacks. Put each such finding in
-  the report as a question for the author.
+- Rules 2 and 5 and the first step of the fix order ask for a stance. They also
+  ask for people, numbers and failures the writer knows. A rewrite never adds a
+  fact, a number, an anecdote or an opinion the text lacks. Put each such
+  finding in the report as a question for the author.
 
-The fix order of `rules.md` (stance, false agency, structure templates, words
-and phrases, then symbols) settles which hit leads when one sentence carries
-several, and the order of the layer's findings in the report. Each sentence is
-still rewritten once, in the main pass.
+The fix order of `rules.md` is stance, false agency, structure templates,
+words and phrases, then symbols. This order settles which hit leads when one
+sentence carries several. It also settles the order of the layer's findings in
+the report. Each sentence is still rewritten once, in the main pass.
 
 ### natural-japanese lint
 
@@ -461,57 +486,58 @@ prose-lint-run uv run python -c "import json,sys;d=json.load(open(sys.argv[1],en
 
 `--genre business` selects natural-japanese's business profile, which mainly
 switches off detectors that misfire on bullet-heavy business documents. The
-JSON goes to a temporary file so it serves twice: it is the ledger the report
-rules on, and the baseline for the second run below.
+JSON goes to a temporary file so it serves twice. The JSON is the ledger the
+report rules on. It is also the baseline for the second run below.
 Read it through the second command, which prints it without the `paragraphs`
 key. From natural-japanese 1.6.0 that key copies every paragraph of the
-document as the worksheet for that skill's own paragraph check, and it makes
+document as the worksheet for that skill's own paragraph check. That key makes
 up most of the file. Two lanes come out.
 
 - The AI-smell lane: banned phrases and translationese, uniform sentence length,
   the 体言止め rate, paragraph-opening conjunctions and lexical variety. Judge each
   hit by the fix its own message gives and by §3 of natural-japanese's
-  `SKILL.md` (「既存の文書を直すとき」). A `forbidden_phrase` hit on a
-  connective that opens a paragraph's closing sentence (このように, 以上の
-  ように) is cut only where the sentence still reads as the conclusion
-  without it. That file runs to about 45 KB, so read
-  the section once, before ruling on the lane, from its heading to the next
-  `## ` heading. The lane's antithesis detector counts `ではなく` and
-  `だけでなく…も` across the document, fires at three occurrences, and sets the
-  severity by their share of all sentences.
+  `SKILL.md` (「既存の文書を直すとき」). A `forbidden_phrase` hit can fall on a
+  connective that opens a paragraph's closing sentence (このように, 以上のように).
+  That connective is cut only where the sentence still reads as the conclusion
+  without it. The `SKILL.md` of natural-japanese runs to about 45 KB, so read
+  §3 once, before ruling on the lane. That one read runs from the §3 heading to
+  the next `## ` heading. The lane's antithesis detector counts `ではなく` and
+  `だけでなく…も` across the document. The detector fires at three occurrences
+  and sets the severity by their share of all sentences.
 - The reading-load lane (`--reading-load`): a sentence over 90 characters, a
   buried enumeration, a double negative, a chain of の. From
   natural-japanese 1.6.4 it also flags a sentence inside parentheses
-  (`sentence_in_paren`). Judge each
-  hit against the nine checks of 「読みやすさの点検」 in §5 of the same file,
-  read once and applied in order from the first. A split sentence that grows
-  longer is a correct result.
+  (`sentence_in_paren`). Judge each hit against the nine checks of
+  「読みやすさの点検」 in §5 of the same file. Read those checks once and apply
+  them in order from the first. A split sentence that grows longer is a
+  correct result.
 
 Three more pieces of natural-japanese come in here.
 
 - **The naturalness score.** From the JSON, count the AI-smell findings by
-  severity and apply the formula and bands from natural-japanese's
+  severity. Apply the formula and bands from natural-japanese's
   `references/diagnose.md` (by coji). This skill leaves the reading-load lane
   out of the count. Deduction = (critical×8 + warn×4 + info×0.5) ×
   (1000 / max(characters, 1000)); score = max(100 − deduction, 20). The bands
   are 90+ natural, 70–89 light, 50–69 needs work, under 50 heavy. Put the score
-  and the band at the head of the report as a one-line summary, and say that it
-  is the quick tier of that skill's diagnosis, with no judgement adjustment.
-  The score varies between runs, so read it as a direction.
+  and the band at the head of the report as a one-line summary. Say that the
+  score is the quick tier of that skill's diagnosis, with no judgement
+  adjustment. The score varies between runs, so read it as a direction.
   Under 100 characters of body the score is skipped.
 - **The skeleton.** For a document with headings and over about 3,000
-  characters, run `prose-lint-run uv run {NJ}/outline.py <file>` and read the headings and
-  paragraph leads it prints in one pass. Check three things: the line of
-  argument follows from the headings alone, each heading states a message, and
-  no two sections repeat one template. Those findings join the ledger.
+  characters, run `prose-lint-run uv run {NJ}/outline.py <file>`. Read the
+  headings and paragraph leads it prints in one pass. Check that the line of
+  argument follows from the headings alone. Check that each heading states a
+  message. Check that no two sections repeat one template. Those findings join
+  the ledger.
 - **The second run.** It runs with the second read (end of "Writing a fix"),
-  after the fixes are applied: lint.py again with the same options plus
-  `--baseline <tmp>/nj-1.json`, into `<tmp>/nj-2.json`, read through the
-  second command above with `<tmp>/nj-2.json` as its argument. Keep `--json`:
-  the text output ends with the paragraph worksheet and asks for every
-  paragraph to be written out. lint.py sorts findings into resolved, new and
-  persisting; a `new` finding is a fix that introduced a fresh smell, and it
-  goes into the final pass. The report states the three counts.
+  after the fixes are applied. Run lint.py again with the same options plus
+  `--baseline <tmp>/nj-1.json`, into `<tmp>/nj-2.json`. Read the output through
+  the second command above with `<tmp>/nj-2.json` as its argument. Keep
+  `--json`: the text output ends with the paragraph worksheet and asks for
+  every paragraph to be written out. lint.py sorts findings into resolved, new
+  and persisting. A `new` finding is a fix that introduced a fresh smell, and
+  it goes into the final pass. The report states the three counts.
 
 ### 公用文 morphology lint
 
@@ -523,32 +549,33 @@ This script checks rules that turn on parts of speech, which no surface-string
 linter sees. Four come from 「公用文作成の考え方」 (文化審議会建議, 2022-01-07,
 https://www.bunka.go.jp/seisaku/bunkashingikai/kokugo/hokoku/93650001_01.html);
 the rules below paraphrase its items. Five are house rules of this skill,
-marked as such, and five more, below them, read table headers and slide titles;
-each names the source it leans on where it has one. It tokenises
-with sudachipy, on the same sentence split and Markdown mask lint.py uses, and
+marked as such. Five more, below them, read table headers and slide titles.
+Each rule names the source it leans on where it has one. The script tokenises
+with sudachipy, on the same sentence split and Markdown mask lint.py uses. It
 reports one line per suspicion. Each id carries its rule and its ruling:
 
 - `passive` (Ⅲ-3 ケ, use the passive sparingly): れる/られる after a verb. The
   form is shared with 可能, 尊敬 and 自発, so read each hit. Rewrite when the
   agent is known and the active sentence reads naturally; keep a passive whose
   agent is unknown or beside the point.
-- `clause_chain` (Ⅲ-3 カ, avoid long chains of conjunctive particles and
-  continuative forms): three or more 接続助詞 or 連用中止 in one sentence; the
-  threshold of three is this skill's. Read each hit. A sentence whose clauses
-  follow one line of thought in order, and that reads in one pass, stays. One
-  that changes topic part-way is split at that joint, and the tie the joint
-  carried goes into the new sentence as its opening word (このうち、 そのため、
-  しかし). The 建議's own rewrites do both: 「このうち、中長期的に在留する人が
-  増えている。」 opens the second sentence of its split, and its rewrite under
-  カ still holds 「意見が多く、…検討が進んだ。」 and a contrastive が.
+- `clause_chain` (Ⅲ-3 カ): three or more 接続助詞 or 連用中止 in one sentence.
+  Ⅲ-3 カ asks the writer to avoid long chains of conjunctive particles and
+  continuative forms. The threshold of three is this skill's. Read each hit. A
+  sentence whose clauses follow one line of thought in order, and that reads
+  in one pass, stays. A sentence that changes topic part-way is split at that
+  joint. The tie the joint carried goes into the new sentence as its opening
+  word (このうち、 そのため、 しかし). The 建議's own rewrites do both.
+  「このうち、中長期的に在留する人が
+  増えている。」 opens the second sentence of its split. The 建議's rewrite
+  under カ still holds 「意見が多く、…検討が進んだ。」 and a contrastive が.
 - `comma_chain` (house rule, after Ⅲ-3 カ): two or more 読点 in one sentence
-  that each close a clause, after a 接続助詞 or a 連用中止
+  that each close a clause. Each such 読点 stands after a 接続助詞 or a 連用中止
   (「要件を確認し、設計を進めて、実装に着手する」). 「，」 and 「,」 count as
-  読点; について、 に対して、 として、 and their kin work as particles and
-  stay out of the count, as does a 読点 after a topic, a conjunction or an
-  item of a noun list. Ruled as `clause_chain` is: split where the topic
-  changes and carry the tie over, set parallel clauses out as a list, and
-  keep a sentence that tells a sequence or a cause in one pass. A sentence
+  読点. について、 に対して、 として、 and their kin work as particles and
+  stay out of the count. So does a 読点 after a topic, a conjunction or an
+  item of a noun list. Rule each hit as for `clause_chain`. Split where the
+  topic changes and carry the tie over. Set parallel clauses out as a list.
+  Keep a sentence that tells a sequence or a cause in one pass. A sentence
   per clause, each ending alike, is the flat text `flow.py` reports. A hit
   inside a quotation stays.
 - `kanji_suru` (Ⅱ-8, limit verbs made of one kanji and する): a verb of that
@@ -556,64 +583,70 @@ reports one line per suspicion. Each id carries its rule and its ruling:
   rewrites are 似せる, なぞらえる, 賭ける and 滅ぼす. This skill exempts 関する,
   対する and 際する, which work as particles. Rewrite with a native verb or a
   two-kanji compound; a legal term of art stays. So does a verb in everyday
-  written use whose two-kanji rendering would be the stiffer word, such as
-  適する, 反する, 属する, 要する, 有する and 達する; the list is this skill's.
-  The check fired on 相反する and 適している in an award-winning paper.
+  written use whose two-kanji rendering would be the stiffer word. Such verbs
+  include 適する, 反する, 属する, 要する, 有する and 達する. The list is this
+  skill's. The check fired on 相反する and 適している in an award-winning paper.
 - `etc` (Ⅱ-5 イ, use 等 and など with care): every occurrence. The 建議 asks
-  the writer to have the full content in mind and to put representative,
-  typical items before 「等」「など」; check that each occurrence does.
+  the writer to have the full content in mind. It also asks the writer to put
+  representative, typical items before 「等」「など」. Check that each
+  occurrence does both.
 - `ga_conjunction` (house rule, after Ⅲ-3 カ): every が used as a 接続助詞,
-  with the words before it. The 建議 asks the writer not to overuse 接続助詞. Some が join two clauses with no contrast, as in 「説明しますが、」 or
-  「検討したが、」 before a result; cut each of those into two sentences, or
-  rewrite it with ので or ため. A が that marks a real
-  contrast or a concession stays, and the report says so: 「費用は増えませんが、
+  with the words before it. The 建議 asks the writer not to overuse 接続助詞.
+  Some が join two clauses with no contrast, as in 「説明しますが、」 or
+  「検討したが、」 before a result. Cut each of those into two sentences, or
+  rewrite it with ので or ため. A が that marks a real contrast or a concession
+  stays, and the report says so. 「費用は増えませんが、
   属人化は残ります」 says in one sentence what two would leave the reader to
   join.
 - `sasete_itadaku` (house rule, after Ⅱ-6 ウ): させていただく. The 建議 asks
-  for 敬語 to be used as needed and not piled up; させていただく asks the reader's
-  leave, so it stays only where leave is being asked. Elsewhere write します or
-  いたします.
-- `nominal_ending` (house rule: 体言止め only in headings and list items, after
-  JTF 日本語標準スタイルガイド 1.1.2 and 1.1.3): a body sentence whose last content
-  word is a noun. Headings, list items, tables and quotes are masked, so every
-  hit is in running text; finish the sentence with a predicate. A label before
-  a colon or a table-like paragraph laid out on purpose stays. In a deck
-  extract the script reads the `- ` items as body text for the other checks,
-  and this one stays silent on them.
+  for 敬語 to be used as needed and not piled up. させていただく asks the
+  reader's leave, so it stays only where leave is being asked. Elsewhere write
+  します or いたします.
+- `nominal_ending` (house rule: 体言止め only in headings and list items): a
+  body sentence whose last content word is a noun. The house rule leans on
+  1.1.2 and 1.1.3 of JTF 日本語標準スタイルガイド. Headings, list items, tables
+  and quotes are masked, so every hit is in running text. Finish the sentence with
+  a predicate. A label before a colon or a table-like paragraph laid out on
+  purpose stays. In a deck extract the script reads the `- ` items as body text
+  for the other checks. This check stays silent on them.
 - `negated_predicate` (house rule: say what a thing is): the final predicate
   carries ない, ぬ or ません. This is the mechanised form of the second reading
   the register section asks for.
 
-Five more ids read what the checks above mask: the header row of each Markdown
-table, and the titles of a deck extract from Step 1. The reader's section 3.5
-questions cover the cases these leave out. No false-positive rate has been
-measured on labelled documents for these five; rule on each hit before
+Five more ids read what the checks above mask. They read the header row of
+each Markdown table and the titles of a deck extract from Step 1. The reader's
+section 3.5 questions cover the cases these leave out. No false-positive rate
+has been measured on labelled documents for these five; rule on each hit before
 rewriting.
 
 - `table_deixis` (after the Microsoft and WordPress style guides on table
   headers): a column header that opens with a demonstrative or a referring
-  word, such as その, これ, 上記, 当該 or 同. A header names its column on its
-  own, since a cell is read by its header. Rewrite with the noun the word points
-  at. その他 as a category, and これまで and これから as times, stay.
-- `table_particle` (same grounds): a column header that ends in が, を, に or の
-  and runs on into its cells. End it with the noun for what the column holds.
+  word. Such words include その, これ, 上記, 当該 and 同. A header names its
+  column on its own, since a cell is read by its header. Rewrite with the noun
+  the word points at. その他 as a category, and これまで and これから as times,
+  stay.
+- `table_particle` (same grounds): a column header that ends in が, を, に or の.
+  Such a header runs on into its cells. End it with the noun for what the
+  column holds.
 - `title_symbol` (after 「公用文作成の考え方」 Ⅲ-2 on 標題): a slide title with no
-  Japanese word, no Latin word of four letters and no lower-case word of three,
-  such as a matrix symbol or an abbreviation alone; the thresholds are this
-  skill's. Name the subject in words; the symbol may follow.
-- `title_lines` (after Garner and Alley 2013, two-line headlines, and the 建議's
-  one-line 標題): a slide title over two lines in the extract. Keep the subject
-  and the point in the title and move the rest to the body. The formal name of
-  a report on its cover stays, since the writer cannot change it; this
+  Japanese word and no Latin word of four letters. The title also holds no
+  lower-case word of three. Such a title is, for example, a matrix symbol or an
+  abbreviation alone. The thresholds are this skill's. Name the subject in
+  words; the symbol may follow.
+- `title_lines` (after Garner and Alley 2013 on two-line headlines and the 建議
+  on a one-line 標題): a slide title over two lines in the extract. Keep the
+  subject and the point in the title and move the rest to the body. The formal
+  name of a report on its cover stays, since the writer cannot change it. This
   exception is this skill's.
 - `title_only` (after the 建議's 主題と文書の性格): a slide that holds only its
-  title and at most a page number, where the title is a sentence (a 読点, or a
-  predicate at its end) with no word for its role from this skill's list (課題,
-  例題, 問題, 目標, まとめ, 要点, 目次, 結論) and no line of thanks. A picture,
-  a chart or a table on the slide counts as its body, so a sentence headline
-  over a figure stays. State the role, or move the sentence to the body and put
-  its point in the title. A section slide titled with a noun phrase stays out
-  of the check.
+  title and at most a page number. A hit also needs a title that is a sentence
+  (a 読点, or a predicate at its end). A title with a word for its role from
+  this skill's list stays out of the check. So does a title with a line of
+  thanks. This skill's list is 課題, 例題, 問題, 目標, まとめ, 要点, 目次 and
+  結論. A picture, a chart or a table on the slide counts as its body. So a
+  sentence headline over a figure stays. State the role, or move the sentence
+  to the body and put its point in the title. A section slide titled with a
+  noun phrase stays out of the check.
 
 `--json` gives the same findings for the ledger.
 
@@ -624,38 +657,41 @@ prose-lint-run uv run {SKILL_DIR}/scripts/flow.py <file>
 ```
 
 For a deck, `<file>` is `<tmp>/deck.md`. This layer counts what the others
-leave out of the ledger: how the body sentences end, how they join, and how
-their lengths vary. A list item that holds two or more sentences, or one
-sentence of 60 characters or more, is read as a paragraph; the other layers
-mask it. `{SKILL_DIR}/references/flow-japanese.md` gives the
-grounds and the measurements. The script prints a profile and two kinds of
-passage:
+leave out of the ledger. It counts how the body sentences end, how they join,
+and how their lengths vary. A list item that holds two or more sentences is
+read as a paragraph. So is a list item that holds one sentence of 60
+characters or more. The other layers mask such a list item.
+`{SKILL_DIR}/references/flow-japanese.md` gives the grounds and the
+measurements. The script prints a profile and two kinds of passage:
 
 - `ending_run`: three or more sentences in a row, in one paragraph, with the
-  same final form (ます, でした, である). Read the paragraph. Where the
-  sentences differ in kind (a fact, its reason, a judgement, a request) and
-  the endings hide it, each takes the ending of what it is, as section 2.1 of
-  the reference lists them, inside the style's 文体. A list of steps or of
-  measured values is uniform by nature and stays. No rewrite adds a 体言止め,
-  a question or a second 文体 to break a run.
+  same final form (ます, でした, である). Read the paragraph. The sentences
+  may differ in kind (a fact, its reason, a judgement, a request). Where they
+  differ and the endings hide it, each sentence takes the ending of what it
+  is. Section 2.1 of the reference lists the endings for each kind. The new
+  ending stays inside the style's 文体. A list of steps or of measured values
+  is uniform by nature and stays. No rewrite adds a 体言止め, a question or a
+  second 文体 to break a run.
 - `lone_run`: three or more sentences in a row with no opening connective,
-  no demonstrative and no clause joint. Read the paragraph. Where the text
-  itself states the cause, the contrast, the condition or the order between
-  two of them, join them: one sentence with ので, が or と, or an opening
-  word (そのため、 しかし、 このうち、). Where the relation is a guess, the
-  sentences stay apart and the question goes to the author.
+  no demonstrative and no clause joint. Read the paragraph. The text itself
+  may state the cause, the contrast, the condition or the order between two
+  of the sentences. Where it does, join those two sentences. Make them one
+  sentence with ので, が or と, or give the second an opening word (そのため、
+  しかし、 このうち、). Where the relation is a guess, the sentences stay apart
+  and the question goes to the author.
 
 The profile also gives the share of sentences of 100 characters or more and
-the share under 30, to read against the document's kind in the tables of
-sections 4.5 and 4.2 of the reference. In the 43 business documents a
-sentence in five runs to 100 characters at the median, and one in twelve is
-under 30; an engineer's blog post holds 3 % and 11 %. A document with no long
-sentence where its kind holds them, or with a quarter of its sentences under
-30 characters, is read by paragraph for `flow-split` (reference, section 3),
-whether or not the script lists a run. Two more figures are printed for the
-record and marked nowhere, since they follow the kind of document: the share
-of sentences that open on a topic of their own and the share that hold a
-parenthesis.
+the share under 30. Read the two shares against the document's kind in the
+tables of sections 4.5 and 4.2 of the reference. In the 43 business
+documents a sentence in five runs to 100 characters at the median. One in
+twelve is under 30, also at the median. An engineer's blog post holds 3 % and
+11 %. A document is read by paragraph for `flow-split` (reference, section 3)
+in two cases. In the first, it holds no long sentence where its kind holds
+them. In the second, a quarter of its sentences are under 30 characters. In
+both cases the document is read so, whether or not the script lists a run.
+Two more figures are printed for the record: the share of sentences that open
+on a topic of their own and the share that hold a parenthesis. These two
+figures are marked nowhere, since they follow the kind of document.
 
 The profile's `flat` line marks a document of 12 body sentences or more in
 which 40 % or more of the sentences are lone and a sentence holds 0.6 joints
@@ -664,23 +700,24 @@ reads none of this. The reader's `flow-` findings cover the same ground by
 reading, and the two are ruled together, paragraph by paragraph. Every flow
 fix is made of what the text already says.
 
-Two cases make this layer lead the run: the document is marked `flat`, or the
-request is about how the text reads as a whole (無機質, 硬い, ぶつ切り,
-つながり, 流れ). Then the runs the script lists are a starting point only.
-Read every paragraph and every list item of two or more sentences against the
-questions of section 3 of the reference, in the main context as well as in the
-reader, and rule on each: a rewrite of the paragraph, or the reason it stays
-as it is, such as a list of independent facts. A document still marked `flat`
-after the fixes is reported as such, with the paragraphs that stayed and why.
+Two cases make this layer lead the run. The first is a document marked
+`flat`. The second is a request about how the text reads as a whole (無機質,
+硬い, ぶつ切り, つながり, 流れ). In either case the runs the script lists are a
+starting point only. Read every paragraph and every list item of two or more
+sentences against the questions of section 3 of the reference. Do this in the
+main context as well as in the reader. Rule on each: rewrite the paragraph,
+or give the reason it stays as it is. One such reason is that the paragraph
+is a list of independent facts. A document still marked `flat` after the
+fixes is reported as such, with the paragraphs that stayed and why.
 
-A tie is added only where the text fixes the relation, in the clause form
-first (が, ので, ため, と) and as an opening word second. natural-japanese's
-guide forbids adding しかし and そのため between sentences; where the two meet,
-section 3 of the reference says how this layer rules, and the report lists
-every tie a fix added. A が or a ので that a flow fix writes shows up in the
-second pass as `ga_conjunction`, and a joined sentence can pass 90
-characters; each is kept under those rules as a contrast, or as a sentence
-that reads in one pass.
+A tie is added only where the text fixes the relation. The tie takes the
+clause form first (が, ので, ため, と) and an opening word second.
+natural-japanese's guide forbids adding しかし and そのため between sentences.
+Where the two rules meet, section 3 of the reference says how this layer
+rules. The report lists every tie a fix added. A が or a ので that a flow fix
+writes shows up in the second pass as `ga_conjunction`. A joined sentence can
+pass 90 characters. Each is kept under those rules as a contrast, or as a
+sentence that reads in one pass.
 
 ### Norm
 
@@ -689,36 +726,38 @@ prose-lint-run uv run {SKILL_DIR}/scripts/norm.py <file>
 ```
 
 For a deck, `<file>` is `<tmp>/deck.md`. Every layer above names a form to
-take out, so a text can clear them all by leaving ordinary Japanese out: the
-が and ので that join clauses, the connective that opens a sentence, the
-demonstrative, the passive, the verb made of a noun and する. This layer
-counts those forms with sudachipy and lays each rate beside the same rate in
-a baseline of human-written text. The shipped baseline,
-`assets/norm-baseline.json`, was counted from the 1,405 articles of Japanese
-Wikinews (CC BY 4.0) that run to 10 sentences or more. It holds rates and no
-text.
+take out. So a text can clear all of those layers by leaving ordinary Japanese
+out. That ordinary Japanese is the が and ので that join clauses and the
+connective that opens a sentence. It is also the demonstrative, the passive
+and the verb made of a noun and する. This layer counts those forms with
+sudachipy and lays each rate beside the same rate in a baseline of
+human-written text. The shipped baseline is `assets/norm-baseline.json`. It
+was counted from the 1,405 articles of Japanese Wikinews (CC BY 4.0) that run
+to 10 sentences or more. The baseline holds rates and no text.
 
 Six rates are marked, each on the side a text moves to when those forms are
-left out: `joints`, `glue` (conjunctive が, opening connectives and
-demonstratives together), `sahen` and `length` when they fall under the value
-95 % of the baseline documents reach, `negative_end` and `colon` when they
-pass the value 95 % of them stay under. Two or more marks make the text
-`off`. Measured for 1.12.0 with a baseline built from half of those articles:
-4.9 % of the 695 articles held out were marked `off`, 4.6 % of 109 science
-news articles edited by a public agency, 1.7 % of 59 sections of a government
-white paper, none of 27 human-written business and technical documents, and
-93.9 % of 297 replies Claude wrote under this plugin's hooks. Web news
-written in short sentences sits further from the baseline: 27.3 % of 982
+left out. Four of them are `joints`, `glue`, `sahen` and `length`. `glue` is
+conjunctive が, opening connectives and demonstratives together. These four
+are marked when they fall under the value 95 % of the baseline documents
+reach. `negative_end` and `colon` are marked when they pass the value 95 % of
+the baseline documents stay under. Two or more marks make the text `off`. The
+shares that follow were measured for 1.12.0 with a baseline built from half
+of those 1,405 articles. Of the 695 articles held out, 4.9 % were marked
+`off`. So were 4.6 % of 109 science news articles edited by a public agency
+and 1.7 % of 59 sections of a government white paper. None of 27
+human-written business and technical documents was marked `off`. Of 297
+replies Claude wrote under this plugin's hooks, 93.9 % were marked `off`. Web
+news written in short sentences sits further from the baseline: 27.3 % of 982
 articles of the livedoor news corpus were marked. In those replies が joined
 clauses 6 times in 1,000 sentences, where news text holds 81 to 94.
 
 A text marked `off` is read again by paragraph, with the flow layer's
-questions: join what the text itself relates, receive the sentence before
-with この or その where it is the topic, write the verb the field writes
-(確認する, 修正する), and let a passive stand where the agent is unknown or
-beside the point. Every such fix is made of what the text already says. A
-list of steps or of measured values is short and unjoined by nature and
-stays. A document under 10 sentences gets its rates and no marks.
+questions. Join what the text itself relates. Receive the sentence before
+with この or その where it is the topic. Write the verb the field writes
+(確認する, 修正する). Let a passive stand where the agent is unknown or beside
+the point. Every such fix is made of what the text already says. A list of
+steps or of measured values is short and unjoined by nature and stays. A
+document under 10 sentences gets its rates and no marks.
 
 To hold a text to another standard, build a baseline from documents you hold,
 one document a file:
@@ -729,9 +768,9 @@ prose-lint-run uv run {SKILL_DIR}/scripts/norm.py --build {HOME}/norm-baseline.j
 
 `{HOME}/norm-baseline.json`, or the file `$PROSE_LINT_NORM_BASELINE` names,
 then takes the shipped baseline's place. A folder of NHK or newspaper
-articles the user saved, or newspaper data licensed for research, makes the
-baseline the user's own standard; 20 documents of 10 sentences or more are
-the least a baseline takes.
+articles the user saved makes the baseline the user's own standard. So does
+newspaper data licensed for research. A baseline takes at least 20 documents
+of 10 sentences or more.
 
 ### 読点
 
@@ -741,70 +780,80 @@ prose-lint-run uv run {SKILL_DIR}/scripts/touten.py --fix <file>
 ```
 
 For a deck, `<file>` is `<tmp>/deck.md`. This layer hands nothing back to be
-ruled on or rewritten. With `--fix` the script edits the file itself: it takes
-out the 読点 that the writers of everyday business documents leave out, by a
-fixed table, and prints each one it took. Without `--fix` it prints the same
-list and leaves the file as it is. The same file gives the same result on
-every run, and no model takes part.
+ruled on or rewritten. With `--fix` the script edits the file itself. By a
+fixed table, it takes out the 読点 that the writers of everyday business
+documents leave out. It prints each 読点 it took. Without `--fix` it prints
+the same list and leaves the file as it is. The same file gives the same
+result on every run, and no model takes part.
 
 The script can do this because its edit is the deletion of one character.
-The words stay, so the reason this file keeps `textlint --fix` off, that a
-mass rewrite flattens the wording, does not reach it. The table rests on a
-count, in `{SKILL_DIR}/references/touten-japanese.md`: 37 business documents,
-26 documents of ministries, and 88 drafts Claude wrote with no rule in force,
-32 of business documents and 56 of fourteen kinds of text from slides to a
-short story. To 1,000 characters the business documents hold 27 読点 at the
-median, the business drafts 31 and the ministries' documents 35; an essay or
-a speech Claude drafts holds 45 to 48. The drafts part a noun and its case
-particle from what follows, 59 times in 1,470 places where the business
-documents do it 36 times in 2,737: 「商品検索APIの応答時間が、夕方のピーク帯に
-悪化しています。」. They also put a 読点 after a short topic and after a
-noun's も more often than the business writers do.
+This file keeps `textlint --fix` off because a mass rewrite flattens the
+wording. Here the words stay, so that reason does not reach the script's
+edit. The table rests on a count in
+`{SKILL_DIR}/references/touten-japanese.md`. The count covers 37 business
+documents and 26 documents of ministries. It also covers 88 drafts Claude
+wrote with no rule in force. The drafts are 32 business documents and 56
+texts of fourteen kinds, from slides to a short story. To 1,000 characters
+the business documents hold 27 読点 at the median. At the median the business
+drafts hold 31 and the ministries' documents 35. An essay or a speech Claude
+drafts holds 45 to 48. The drafts part a noun and its case particle from what
+follows: 「商品検索APIの応答時間が、夕方のピーク帯に
+悪化しています。」. They do it 59 times in 1,470 places, where the business
+documents do it 36 times in 2,737. They also put a 読点 after a short topic
+and after a noun's も more often than the business writers do.
 
 Four kinds of 読点 come out. "Before" is the count of characters back to the
-読点 before or the start of the sentence, "after" the count on to the next
+読点 before or the start of the sentence. "After" is the count on to the next
 読点 or the end:
 
-- `case`: right after を, が, から, と, に or へ that follows a noun, unless
-  25 characters or more stand before and 20 or more after.
+- `case`: right after を, が, から, と, に or へ that follows a noun. Such a
+  読点 stays where 25 characters or more stand before it and 20 or more after
+  it.
 - `topic`: right after a topic's は or a noun's も, where under 12 characters
-  come after (「原因は、設定の誤りです。」), or under 25 after a topic of
-  under 16 (「改善は、続けるほど気づく目が育ちます。」).
+  come after (「原因は、設定の誤りです。」). The 読点 also comes out where
+  under 25 come after a topic of under 16 (「改善は、続けるほど気づく目が育ちます。」).
 - `scene`: right after では, には, については and their kin, where under 16
   characters come after.
 - `conj`: right after 及び, 並びに, 又は, 若しくは, かつ, あるいは or ないし
   inside a sentence.
 
-Everything else stays: a 読点 after a 接続助詞 or a 連用中止, between the
-items of a list, after a word that opens the sentence, after で, after a に
-that closes an adverb, a date or a clause (ために、 2020年に、 …を対象に、),
-after 場合は、 and とは、, in a sentence that sets two topics side by side,
-and inside code, a table, a heading, a quotation, 「」 or a parenthesis. The
-script inserts nothing. It checks each deletion: the words on both sides must
-be cut the same way by the morphological analysis once the 読点 is gone, and
-the text without its 読点 must be the same before and after.
+Everything else stays:
 
-The table takes out 6 % of the 読点 the business writers themselves put,
-most of them after a topic in press releases, and about 20 % of a draft's.
-It does not know a pause from a habit: in a story, in copy and in a speech
-it takes 「店主が、湯気の立つカップを置いた。」 and 「やったことは、それだけ
-です。」 as it takes any other. It reads no dependency either, and takes
+- a 読点 after a 接続助詞 or a 連用中止
+- between the items of a list
+- after a word that opens the sentence
+- after で
+- after a に that closes an adverb, a date or a clause (ために、 2020年に、
+  …を対象に、)
+- after 場合は、 and とは、
+- in a sentence that sets two topics side by side
+- inside code, a table, a heading, a quotation, 「」 or a parenthesis
+
+The script inserts nothing. It checks each deletion: the words on both sides
+must be cut the same way by the morphological analysis once the 読点 is gone.
+The text without its 読点 must also be the same before and after.
+
+The table takes out 6 % of the 読点 the business writers themselves put. Most
+of that 6 % sits after a topic in press releases. The table also takes out
+about 20 % of a draft's 読点. It does not know a pause from a habit. It takes
+「店主が、湯気の立つカップを置いた。」 and 「やったことは、それだけ
+です。」 as it takes any other. It does so in a story, in copy and in a
+speech. It reads no dependency either, and takes
 「窓の外を、合羽を着た配達員の自転車が通りすぎた。」 the same way. These
 sentences read without the 読点, and the run leaves them so.
 
 Run it with `--fix` once, after the rewrites of "Writing a fix" are in and
-before the flow check, so it also reads the sentences those rewrites wrote.
-Run it in the `business`, `paper`, `article` and `slides` styles. Leave it
-out in `official` and in academic mode, and say so in the report: the
-ministries' own documents hold a 読点 in more of these places, and the count
-was not taken on papers. Where the user asked for findings and no edit, run
-it without `--fix`.
+before the flow check. That way the script also reads the sentences those
+rewrites wrote. Run it in the `business`, `paper`, `article` and `slides`
+styles. Leave it out in `official` and in academic mode, and say so in the
+report. There are two reasons. The ministries' own documents hold a 読点 in
+more of these places. The count was not taken on papers. Where the user asked
+for findings and no edit, run it without `--fix`.
 
-The printed lines go into the report, one per 読点; past 30, give the count
-by kind and offer the full list. The
-user can put any of them back; a 読点 the user restores is theirs, and a
-later run on the same text would take it out again, so say that too when one
-is restored.
+The printed lines go into the report, one per 読点. Past 30, give the count by
+kind and offer the full list. The user can put any of those 読点 back. A 読点
+the user restores is theirs. A later run on the same text would take it out
+again. Say that too when one is restored.
 `--json` gives the same list for the ledger.
 
 ### Academic mode
@@ -820,7 +869,7 @@ prose-lint-run uv run {SKILL_DIR}/scripts/koyobun.py --academic <file>
 
 The academic register is `$PROSE_LINT_ACADEMIC_REGISTER`, else
 `{HOME}/academic.md`, else `assets/academic.sample.md`. Its rows fall in seven
-groups; the Why of each hit ends with the sources in 〔〕, which the report
+groups. The Why of each hit ends with the sources in 〔〕, which the report
 keeps.
 
 - Fixed - six groups:
@@ -849,8 +898,8 @@ keeps.
   stay.
 
 `koyobun.py --academic` adds two ids to the fourteen above: `tte` (って as a
-particle) and `tara` (the conditional たら/だら), both fixed. Rewrite って as
-は, とは or と/という, and たら as と, ば or 場合.
+particle) and `tara` (the conditional たら/だら). Both are fixed. Rewrite って
+as は, とは or と/という, and たら as と, ば or 場合.
 
 Academic mode changes these rulings in the other layers:
 
@@ -866,21 +915,25 @@ Academic mode changes these rulings in the other layers:
 
 Raise the register and keep the prose plain. Use the plainest written form
 the row offers. Keep the text's native verbs unless the kanji verb is more
-precise, and write において, それゆえ and よって only where the sentence needs
-them (reference, section 2). The
-`academic` group of the exemplars shows the level to aim at.
+precise. Write において, それゆえ and よって only where the sentence needs
+them (reference, section 2). The `academic` group of the exemplars shows the
+level to aim at.
 
 ### The review
 
-Review the text from the read that settled the style in Step 2, for the
-points that need a reader: each paragraph serves the document's purpose, terms
-stay the same from start to end, and the conclusion comes first. A term is a
-word the field or the document defines. Where the document writes one term
-two ways, the form it uses more often stays; the style's word column governs
-the words a rewrite brings in.
+Review the text from the read that settled the style in Step 2. The review
+covers the points that need a reader:
 
-In academic mode, read also for the points of the reference's sections 1.3 to
-1.6 and 2 that need a reader:
+- each paragraph serves the document's purpose;
+- terms stay the same from start to end;
+- the conclusion comes first.
+
+A term is a word the field or the document defines. Where the document writes
+one term two ways, the form it uses more often stays. The style's word column
+governs the words a rewrite brings in.
+
+In academic mode, the reference's sections 1.3 to 1.6 and 2 add points that
+need a reader. Read also for these:
 
 - fact and judgement kept apart, with the ground of each judgement given and
   another author's view attributed;
@@ -889,7 +942,7 @@ In academic mode, read also for the points of the reference's sections 1.3 to
 - each demonstrative with a named referent, and one term per concept;
 - methods and results in the past tense, and discussion in the present;
 - において, のである and the stiff connectives used where a sentence needs
-  them; a paragraph that leans on them gets thinned.
+  them. A paragraph that leans on them gets thinned.
 
 ### Writing a fix
 
@@ -897,102 +950,107 @@ The unit of a fix is the paragraph. Before rewriting a sentence, read its
 paragraph and note five things the rewrite keeps, from section 2 of
 `{SKILL_DIR}/references/flow-japanese.md`:
 
-- what the sentence is: a fact, a reason, a judgement, a request or a limit,
-  and how sure the text is of it. The rewrite ends in the same kind. A hedge
-  that says how far the evidence goes stays a hedge, and a plain statement
-  stays plain;
-- how it joins its neighbours: the が, ので or ため it holds, the connective
-  or the demonstrative it opens with, the subject it leaves to the sentence
-  before. A sentence cut in two keeps the tie as the opening word of the
-  second (このうち、 そのため、 しかし); a stock connective that closed a
-  paragraph is cut only where the paragraph still reads as closed;
+- what the sentence is and how sure the text is of it. The sentence is a
+  fact, a reason, a judgement, a request or a limit. The rewrite ends in the
+  same kind. A hedge that says how far the evidence goes stays a hedge, and a
+  plain statement stays plain;
+- how it joins its neighbours. The ties are the が, ので or ため it holds and
+  the connective or the demonstrative it opens with. The subject it leaves to
+  the sentence before is a tie too. A sentence cut in two keeps the tie as the
+  opening word of the second (このうち、 そのため、 しかし); a stock connective
+  that closed a paragraph is cut only where the paragraph still reads as
+  closed;
 - its place in the paragraph: the long sentence that carries the point stays
-  the long one, and a ground stays a clause of the sentence it supports;
+  the long one. A ground stays a clause of the sentence it supports;
 - the tie it opens on: a sentence that began with a connective or a
   demonstrative (また、 こうした状況から、 これを受け、) still does. The
   drafts of the 1.14.0 measurement hold half the connective openers of their
   originals (section 2.5 of the reference);
-- how much it holds: a purpose, a ground or a step of one course of events
-  stays a clause of its sentence, and a concession stays beside the verdict
-  it qualifies. 「攻撃者は、…を目的として、…メールを送り、…誘導します。」 does
+- how much it holds. A purpose, a ground or a step of one course of events
+  stays a clause of its sentence. A concession stays beside the verdict it
+  qualifies. 「攻撃者は、…を目的として、…メールを送り、…誘導します。」 does
   not become 「攻撃者の目的は、…ことです。そのために、…」 (section 2.6). A list
   in the text stays a list.
 
 Change what the finding names and leave the other words as they are. A plain
-word that reads well stays; one term per concept applies to terms, and two
+word that reads well stays. One term per concept applies to terms, and two
 ordinary verbs for one act are no finding. No rewrite, in any layer, brings in
 a fact, a plan, a promise or an opinion the text lacks. Where the fix would
 need one, the sentence stays and the question goes in the report. No rewrite
-adds a sentence either: one that announces what the text will do, counts its
-points or sums it up (以下では…, …は次の三つです, このように…と言える) was not
-in the text, and drafts of the 1.14.0 measurement added such sentences that
-their notes never held. The text's own sentences of that kind stay.
+adds a sentence that announces what the text will do (以下では…) either. No
+rewrite adds one that counts the text's points (…は次の三つです) or sums it up
+(このように…と言える). Drafts of the 1.14.0 measurement added such sentences
+that their notes never held. The text's own sentences of that kind stay.
 
 Every rewrite, from any layer, is written to the style from Step 2:
 
-1. Settle what the sentence asserts and who acts in it: a person, or the program
-   doing what a program does. A state is written as a state. Then build the
-   sentence from that in Japanese order. Swapping one word inside an English
-   frame leaves the frame.
+1. Settle what the sentence asserts and who acts in it. The actor is a person
+   or the program doing what a program does. A state is written as a state.
+   Then build the sentence from that in Japanese order. Swapping one word
+   inside an English frame leaves the frame.
 2. Take each word from the first source that has it: the term the document
    already uses for the same thing; the reader's field term in the form the
    field writes it; a plain word whose dictionary entry lists the sense you
-   mean. Look up each content word the rewrite brings in, unless the document
-   already uses it in the same sense, in Weblio 国語辞書
-   (`https://www.weblio.jp/content/<word>`), and confirm the sense before
-   using it. One lookup per word serves the whole run. In `business` a
-   katakana word of the document stays as it is: no rewrite turns ユーザー
-   into 利用者 or コンテンツ into 内容, and none writes a fresh
+   mean. Look up in Weblio 国語辞書 (`https://www.weblio.jp/content/<word>`)
+   each content word the rewrite brings in. A word the document already uses
+   in the same sense needs no lookup. Confirm the sense before using the word.
+   One lookup per word serves the whole run. In `business` a katakana word of
+   the document stays as it is: no rewrite turns ユーザー into 利用者 or
+   コンテンツ into 内容. Nor does a rewrite in `business` write a fresh
    transliteration (トランスペアレント) where the field has a word (透過的).
-   A technical act takes the field's word, never a figure from everyday life
-   (ヒットしない, where a draft wrote 当たらない), and a 漢語 of one kanji is
-   written as the fuller word the reader's documents use (単語 or 用語 for
-   語).
+   A technical act
+   takes the field's word, never a figure from everyday life (ヒットしない,
+   where a draft wrote 当たらない). A 漢語 of one kanji is written as the
+   fuller word the reader's documents use (単語 or 用語 for 語).
 3. End the sentence in the style's 文体.
-4. Read the rewrite with the sentence before and after it: the topic carries
-   on, the connective still holds, and the term matches the one the document
+4. Read the rewrite with the sentence before and after it. The topic carries
+   on, and the connective still holds. The term matches the one the document
    uses for the same thing.
 5. A row's `Instead` and the reference's before/after pairs give the
    direction. The exemplar groups that section 0 of
-   `references/exemplars-japanese.md` names for the style give the frame: how
-   their sentences open and end, which words they choose, and how they join.
-   Read those groups once per run, before the first rewrite. The words come from the
-   text around the hit. One replacement pasted at every hit is a template, and
-   a template reads as translation.
+   `references/exemplars-japanese.md` names for the style give the frame. The
+   frame is how the groups' sentences open and end, which words they choose,
+   and how they join. Read those groups once per run, before the first
+   rewrite. The words come from the text around the hit. One replacement
+   pasted at every hit is a template, and a template reads as translation.
 
 Apply the fixes in one pass once every hit is ruled: one Edit per paragraph
-that contains a fix. A paragraph with two or more fixes, or with a sentence
-split or joined, is written again as a whole and read once from its first
-sentence to its last before the Edit. Each Edit can set off the session's write hooks, so one
-Edit per hit multiplies their output by the number of hits.
+that contains a fix. A paragraph with two or more fixes is written again as a
+whole. So is a paragraph with a sentence split or joined. Such a paragraph is
+read once from its first sentence to its last before the Edit. Each Edit can
+set off the session's write hooks. One Edit per hit therefore multiplies the
+hooks' output by the number of hits.
 
 Once the fixes are in, run `touten.py --fix` on the file as the 読点 section
-says, in the styles it names. Then run the flow check against the copy from
-before the first Edit:
+says. Run it in the styles that section names. Then run the flow check against
+the copy from before the first Edit:
 
 ```
 prose-lint-run uv run {SKILL_DIR}/scripts/flow.py --before <tmp>/original.md <file>
 ```
 
-It prints each figure for both texts and marks the ones that moved `flatter`:
-more sentences, shorter ones, fewer of 100 characters or more, more under 30,
-more plain endings, fewer joints. For each mark,
+It prints each figure for both texts and marks the ones that moved `flatter`.
+The `flatter` direction is more sentences, shorter ones, fewer of 100
+characters or more and more under 30. It is also more plain endings and fewer
+joints. For each mark,
 find the rewrites behind it and lay each beside its paragraph in
-`<tmp>/original.md`. A rewrite that dropped a tie, turned a judgement into a
-bare statement, made a purpose or a ground into a sentence of its own, or cut
-one thought into sentences that end alike is corrected in the final pass from
-the original's own words. A mark that the fixes had to
-cause, such as a 190-character sentence split at its change of topic, stays,
-with that reason. The script also lists the `ending_run` and `lone_run`
-passages of the fixed file; rule on those that hold a rewritten sentence.
+`<tmp>/original.md`. A rewrite that dropped a tie or turned a judgement into a
+bare statement is corrected in the final pass from the original's own words.
+So is a rewrite that made a purpose or a ground into a sentence of its own. So
+is one that cut one thought into sentences that end alike. A mark that the
+fixes had to cause stays, with that reason. One such mark comes from a
+190-character sentence split at its change of topic. The script also lists
+the `ending_run` and `lone_run` passages of the fixed file; rule on those that
+hold a rewritten sentence.
 
 Then run natural-japanese's second run and launch the
 reader once more, fresh, on the fixed file. Its prompt holds the first read's
-fields and `ranges`: the line ranges of the paragraphs that contain a
-rewritten sentence, and the line of each rewritten sentence. With `ranges` the
+fields and `ranges`. The `ranges` field holds the line ranges of the
+paragraphs that contain a rewritten sentence. It also holds the line of each
+rewritten sentence. With `ranges` the
 reader also lists each sentence in them that only announces or sums up; one
 on that list which a fix added comes out in the final pass. Merge
-ranges under 10 lines apart; once they cover half the
+ranges under 10 lines apart. Once the ranges cover half the
 file, leave `ranges` out and let the reader read the file in full. The prompt
 still withholds the original wording and the reason for each change. Rule on
 both results together and apply what holds in one final pass; that pass
@@ -1000,11 +1058,11 @@ closes the run.
 
 ## Step 3b - English
 
-Settle the style first, as in Step 2: what the document is, who reads it and
-where its words come from. State it in one line at the head of the report
-(`style: technical - a README, read by developers`). Then the reader, the
-mechanical layers and the review. Fix once all are in, one Edit per paragraph
-that contains a fix, as in "Writing a fix".
+Settle the style first, as in Step 2. The style covers what the document is,
+who reads it and where its words come from. State it in one line at the head
+of the report (`style: technical - a README, read by developers`). Then the
+reader, the mechanical layers and the review. Fix once all are in, one Edit
+per paragraph that contains a fix, as in "Writing a fix".
 
 ### The reader
 
@@ -1018,9 +1076,9 @@ holds these fields and nothing else:
 
 It withholds who wrote the text, the task it served and the lint results. When the launch
 returns "Agent type not found", use the fallback of Step 3a with
-`{SKILL_DIR}/../../agents/english-reader.md`. After the fixes, launch it once more with
-`ranges`, the line ranges of the paragraphs that changed, as the Japanese reader's second read
-does, and rule on what it returns in one final pass.
+`{SKILL_DIR}/../../agents/english-reader.md`. After the fixes, launch the reader once more
+with `ranges`, as the Japanese reader's second read does. Here `ranges` holds the line ranges
+of the paragraphs that changed. Rule on what the reader returns in one final pass.
 
 ### textlint
 
@@ -1119,8 +1177,8 @@ from the message's opening words, which name the family:
 
   Fix them; a hit inside a quotation or on a term of art stays, with that
   reason.
-- Advisory - the families that name a figure of speech, a sentence frame, a
-  rhythm or a punctuation mark, which human writers also use:
+- Advisory - the families that name what human writers also use. Each names a
+  figure of speech, a sentence frame, a rhythm or a punctuation mark:
   - `AI overused verb` (the Figurative rules)
   - `AI hedge` and `AI stacked hedge`: both fired more often on human
     documentation than on model output
@@ -1161,20 +1219,27 @@ from the message's opening words, which name the family:
   - `AI value verdict`
   - proselint
   - `AISigns.CommaCount`: the rule counts, because no published rule reads
-    English clause structure. Split a sentence that strings clauses on commas,
-    and set a list of six or more items out as a list or keep it. A comma
+    English clause structure. Split a sentence that strings clauses on commas.
+    Set a list of six or more items out as a list or keep it. A comma
     splice with one or two commas passes the count, so the review below reads
     for it.
 
   Fix the ones that hold and say why the others stay.
 
 Two ai-tells rules that police one project's own wording (`HouseStyle`,
-`ShipOveruse`) are switched off in the shipped `.vale.ini`, and so are eleven
-whose hits on the Go blog and the Rust book were sound sentences: the
-families `AI transition`, `AI formalism`, `AI empty modifier`,
-`AI restatement`, `AI metacommentary`, `AI sycophancy`, `AI intensifier`,
-`AI possession verb` and `AI emphasis`, and the colon rule of
-`AI punctuation`.
+`ShipOveruse`) are switched off in the shipped `.vale.ini`. So are eleven
+whose hits on the Go blog and the Rust book were sound sentences. They are
+the families below and the colon rule of `AI punctuation`:
+
+- `AI transition`
+- `AI formalism`
+- `AI empty modifier`
+- `AI restatement`
+- `AI metacommentary`
+- `AI sycophancy`
+- `AI intensifier`
+- `AI possession verb`
+- `AI emphasis`
 
 ### The register
 
@@ -1186,8 +1251,9 @@ in English text. Rewrite each hit the same way as in Step 3a.
 
 With the `elements-of-style:writing-clearly-and-concisely` skill installed
 (https://github.com/obra/the-elements-of-style), invoke it for the judgement
-layer; without it, read for needless words, passive voice that hides the actor,
-and vague nouns yourself. Then read once for the signs that need a reader:
+layer. Without the skill, read for needless words, passive voice that hides
+the actor, and vague nouns yourself. Then read once for the signs that need a
+reader:
 
 - clauses joined by a comma alone (a comma splice of under 20 words, which
   both comma rules pass)
@@ -1204,9 +1270,9 @@ for a translation. With a source alone, write the translation first, then
 continue here. It covers English to Japanese and Japanese to English.
 
 Before translating, write the glossary beside the target as
-`<target>.glossary.tsv`: source term, tab, target term, one row per term the
-document repeats. A term the document already renders one way keeps that
-rendering.
+`<target>.glossary.tsv`. Each row holds source term, tab, target term. The
+glossary has one row per term the document repeats. A term the document
+already renders one way keeps that rendering.
 
 1. Compare by script:
 
@@ -1214,64 +1280,73 @@ rendering.
    prose-lint-run uv run {SKILL_DIR}/scripts/pair_check.py <source> <target> --glossary <target>.glossary.tsv
    ```
 
-   Each line is a suspicion: a number that differs in a section, a glossary term
-   missing there, source-language text left in the target, or a heading left in
-   the source language. A run with no glossary skips that kind; say so in the
-   report.
+   Each line is a suspicion: a number that differs in a section or a glossary
+   term missing there. A suspicion can also be source-language text left in the
+   target or a heading left in the source language. A run with no glossary
+   skips that kind; say so in the report.
 2. Launch `prose-lint:translation-comparer`, `model: opus`, in a fresh context. The agent
-   file holds the questions and the output line. Its prompt holds these fields and nothing
-   else: `source` and `target`, the absolute paths of the source and the target; `references`,
-   the absolute path of `{SKILL_DIR}/references`; and `glossary`, the glossary's absolute path
-   when there is one. It withholds who translated the text, the task and the script's
-   findings. When the launch returns "Agent type not found", use the fallback of Step 3a with
+   file holds the questions and the output line. Its prompt holds the fields `source`,
+   `target`, `references` and `glossary`, and nothing else. `source` and `target` are the
+   absolute paths of the source and the target. `references` is the absolute path of
+   `{SKILL_DIR}/references`. `glossary` is the glossary's absolute path when there is one.
+   It withholds who translated the text, the task and the script's findings. When the launch
+   returns "Agent type not found", use the fallback of Step 3a with
    `{SKILL_DIR}/../../agents/translation-comparer.md`.
-3. Rule on the script's lines and the agent's findings together, then make one
+3. Rule on the script's lines and the agent's findings together. Then make one
    rewrite pass over the target, one Edit per paragraph that contains a fix.
    Launch the agent once more with `ranges`: the changed lines of the target, with the source
-   ranges beside them. Correct what it finds and stop: further passes move the
-   text toward the rewriter's wording, and the meaning gains nothing.
+   ranges beside them. Correct what the agent finds and stop. Further passes
+   move the text toward the rewriter's wording, and the meaning gains nothing.
 4. Run Step 3a on a Japanese target and Step 3b on an English one. A rewrite in
    those steps keeps every number, term and qualifier the comparison settled.
 
 ## Reporting
 
-- For a translation, open with the counts from Step 3c: the script's lines by
-  kind, the agent's findings by id and severity, and what the second read found.
+- For a translation, open with the counts from Step 3c. The counts cover the
+  script's lines by kind and the agent's findings by id and severity. They
+  also cover what the second read found.
 - **Report every finding as fixed, or as kept with a stated reason.** A hit is a
   suspicion, and the reason a wording stays is part of the report.
 - **Never rewrite the user's text silently, and never mass-apply the lint
-  output.** A run over a long document produces more hits than problems, and
-  applying them wholesale flattens prose the user wrote deliberately. `textlint
+  output.** A run over a long document produces more hits than problems.
+  Applying the hits wholesale flattens prose the user wrote deliberately. `textlint
   --fix` is off the table for the same reason. `touten.py --fix` is the one
-  edit a script makes: it deletes 読点 and changes no word, and each 読点 it
+  edit a script makes: it deletes 読点 and changes no word. Each 読点 it
   took is in the report.
-- For Japanese, open with the style line, then the naturalness score and its
-  band, then one line from `flow.py`: the mean sentence length, the share of
-  sentences of 100 characters or more, the joints per sentence, the share
-  of plain endings and of lone sentences, and whether the document is marked
-  `flat`. The score counts wordings and reads
-  none of this, so a high score beside a `flat` mark means the text is clean
-  and reads as a list. Then one line from `norm.py`: the baseline's name,
-  the marked rates with their values, and whether the text is `off`, before
-  the fixes and after them. Then `touten.py`'s first line, the 読点 taken
-  out of the total and the 読点 to 1,000 characters before and after, or that
-  the style left it out. In academic mode, add a line under the score: that the run was in
-  academic mode and why, and the academic register's hit count before and
-  after the fixes. The ledger follows by layer, with the reader's findings as
-  one layer; the academic ledger comes after the register's, with each hit's
-  sources. For `article` and `slides`, add a line under the score with the
-  reader's five-axis score out of 50; stop-ai-slop-jp calls for a rewrite
-  under 35. End with the second run's resolved / new / persisting counts,
-  each 読点 `touten.py` took out, by its line with the reason,
-  the figures `flow.py --before` marked `flatter` with what was corrected or
-  why each stays, every tie a flow fix added, the count of body sentences
-  changed out of the total by `flow.py`'s count, and
-  what the second read of the rewrites returned. A score alone says nothing
-  about the register hits, so it never replaces the ledger.
-- For English, open with the style line, then one line: the count of ai-tells, `AISigns.Chatbot`
-  and `AISigns.Emoji` hits and the count per 1,000 words. Both come from the
-  vale run before the fixes: `prose-lint-run vale --output line` piped to a count of lines
-  holding `ai-tells`, `AISigns.Chatbot` or `AISigns.Emoji`, over `wc -w`. It
+- For Japanese, open with the style line. The naturalness score and its band
+  come next, then one line from `flow.py`. That line gives the mean sentence
+  length and the share of sentences of 100 characters or more. It gives the
+  joints per sentence and the share of plain endings and of lone sentences. It
+  also says whether the document is marked `flat`. The score counts wordings
+  and reads none of this. A high score beside a `flat` mark therefore means
+  the text is clean and reads as a list. Then one line from `norm.py`: the
+  baseline's name and the marked rates with their values. That line also says
+  whether the text is `off`, before the fixes and after them. Then
+  `touten.py`'s first line: the 読点 taken out of the total and the 読点 to
+  1,000 characters before and after. Or state that the style left
+  `touten.py` out. In academic mode, add a line under the score. The line
+  says that the run was in academic mode and why. It also gives the academic
+  register's hit count before and after the fixes. The ledger follows by
+  layer, with the reader's findings as one layer. The academic ledger comes
+  after the register's, with each hit's sources. For `article` and `slides`,
+  add a line under the score with the reader's five-axis score out of 50.
+  Under 35, stop-ai-slop-jp calls for a rewrite. End with:
+
+  - the second run's resolved / new / persisting counts
+  - each 読点 `touten.py` took out, by its line with the reason
+  - the figures `flow.py --before` marked `flatter` with what was corrected or
+    why each stays
+  - every tie a flow fix added
+  - the count of body sentences changed out of the total by `flow.py`'s count
+  - what the second read of the rewrites returned
+
+  A score alone says nothing about the register hits, so it never replaces the
+  ledger.
+- For English, open with the style line, then one line. That line gives the count of ai-tells,
+  `AISigns.Chatbot` and `AISigns.Emoji` hits and the count per 1,000 words. Both come from the
+  vale run before the fixes. The count is `prose-lint-run vale --output line` piped to a count
+  of lines holding `ai-tells`, `AISigns.Chatbot` or `AISigns.Emoji`. The count per 1,000 words
+  is that count over `wc -w`. It
   is a direction, like the naturalness score, and never
   replaces the ledger. After the fixes, run vale again and state the count
   that remains.
