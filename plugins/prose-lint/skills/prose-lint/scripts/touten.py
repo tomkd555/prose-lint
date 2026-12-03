@@ -29,9 +29,6 @@ What never comes out: a 読点 after a 接続助詞 or a 連用中止 (…が、
 items of a list, after a word that opens the sentence (また、 そのため、 現在、), after で, after a に
 that closes an adverb, a date or a clause (ために、 2020年に、 …を対象に、), after …ことから、, after
 場合は、 and とは、, and any 読点 inside code, a table, a heading, a quotation, 「」 or a parenthesis.
-A 読点 after が or を also stays where the noun belongs to a later verb, as far as two rules of
-thumb can tell: the same particle comes again before the next 読点 (「窓の外を、合羽を着た人が通る」),
-or the next 読点 closes a clause of condition, cause or means (「時間が、色分けしただけで、生まれた」).
 A sentence that holds the same pattern twice (AはX、BはY) is left as it is.
 
 Every deletion is checked before it is kept: the words on both sides of the 読点 must still be cut
@@ -52,7 +49,7 @@ from pathlib import Path
 
 # A 読点 after a case particle stays where both sides are long: this many characters or more back to
 # the 読点 before (or the sentence start) and on to the next (or the sentence end). Short of that the
-# business documents hold one in 30 of 2,255 places; where both are long, in 17 of 72.
+# business documents hold one in 36 of 2,737 places; where both are long, in 21 of 124.
 CASE_PRE_CHARS = 25
 CASE_REST_CHARS = 20
 CASE_PARTICLES = {"を", "が", "から", "と", "に", "へ"}
@@ -107,8 +104,6 @@ CASE = {"が", "を", "に", "で", "と", "へ", "から", "より", "まで"}
 NOMINAL = {"名詞", "代名詞", "接尾辞"}
 # A noun + は that closes a condition and is no topic: 「早く終わった場合は、」.
 CLAUSE_HEADS = {"場合", "とき", "時", "際", "限り"}
-# A noun that closes a clause of condition, cause or time, alone or with で or に.
-CLAUSE_NOUNS = {"ため", "場合", "とき", "時", "際", "結果", "以上", "限り", "うえ", "上", "後", "あと", "前", "もと", "中"}
 # A noun + から that gives a ground: 「確認されていることから、」.
 REASON_HEADS = {"こと", "もの", "ところ", "点", "観点", "理由", "状況", "結果", "経緯", "背景", "立場"}
 # A noun + に that works as an adverb or closes a clause; with 副詞可能 nouns, 形状詞 and numerals.
@@ -205,7 +200,7 @@ def slots(sent: str, tok, mode) -> list[dict]:
     the 読点 before or the sentence start, and on to the next 読点 or the sentence end), and length.
     Kinds: opener, conj, topic, scene, clause (場合は, するには), case, and for a 読点 of no other kind
     joint, noun and other. A case row also says whether its に or から closes an adverbial phrase
-    (adverbial) and whether its が or を looks to belong to a later verb (jumps).
+    (adverbial).
     """
     ms = list(tok.tokenize(sent, mode))
     is_comma = [_pos(m)[1] == "読点" and m.surface() in COMMAS for m in ms]
@@ -275,10 +270,6 @@ def slots(sent: str, tok, mode) -> list[dict]:
             add("case", surf, i)
             rows[-1]["after_bracket"] = ppos[0] == "補助記号"
             rows[-1]["adverbial"] = (surf == "に" and _adverbial(ms, i)) or (surf == "から" and prev.surface() in REASON_HEADS)
-            later = next((j for j in range(i + 2, len(ms)) if is_comma[j]), None)
-            span = ms[i + 2:later if later is not None else len(ms)]
-            again = any(x.surface() == surf and _pos(x)[1] == "格助詞" for x in span)
-            rows[-1]["jumps"] = surf in {"が", "を"} and (again or (later is not None and _closes_clause(ms, later)))
         elif comma:
             if (pos[0] == "助詞" and pos[1] == "接続助詞") or (pos[0] in {"動詞", "形容詞", "助動詞"} and pos[5].startswith("連用形")):
                 add("joint", surf, i)
@@ -287,22 +278,6 @@ def slots(sent: str, tok, mode) -> list[dict]:
             else:
                 add("other", surf, i)
     return rows
-
-
-def _closes_clause(ms: list, j: int) -> bool:
-    """True when the 読点 at ms[j] closes a clause of condition, cause or means: …すると、 …ため、 …だけで、."""
-    t = ms[j - 1]
-    p = _pos(t)
-    before = ms[j - 2] if j >= 2 else None
-    if p[1] == "接続助詞" and t.surface() in {"と", "ば", "ので", "のに", "から", "たら", "なら"}:
-        return True
-    if p[0] == "助動詞" and p[5].startswith("仮定形"):
-        return True
-    if t.surface() == "も" and before is not None and _pos(before)[1] == "接続助詞":
-        return True
-    if p[0] == "名詞" and t.surface() in CLAUSE_NOUNS:
-        return True
-    return t.surface() in {"で", "に"} and before is not None and before.surface() in CLAUSE_NOUNS | {"だけ", "こと", "おかげ", "せい", "よう"}
 
 
 def _adverbial(ms: list, i: int) -> bool:
@@ -334,8 +309,6 @@ def decide(rows: list[dict], kinds: tuple[str, ...]) -> list[dict]:
                 continue  # 「…」と、 closes a quotation
             if r.get("adverbial"):
                 continue  # ために、 最後に、 …を対象に、 …ことから、
-            if r.get("jumps"):
-                continue  # 「時間が、色分けしただけで、生まれた」 「窓の外を、合羽を着た人が通る」: the noun belongs to a later verb
             if r["pre"] >= CASE_PRE_CHARS and r["rest"] >= CASE_REST_CHARS:
                 continue
             out.append(r)

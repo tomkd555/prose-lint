@@ -93,9 +93,8 @@ count of characters back to the 読点 before or the start of the sentence,
 
 | Place | Business | Drafts | Ministries |
 | --- | --- | --- | --- |
-| After を, が, から or と that follows a noun, except the three rows below | 24 of 1,842 (1.3 %) | 46 of 1,014 (4.5 %) | 95 of 3,677 (2.6 %) |
-| The same, 25 or more before and 20 or more after | 17 of 72 (24 %) | 4 of 4 | 14 of 76 (18 %) |
-| The same, the noun belonging to a later verb (see section 3) | 10 of 534 (1.9 %) | 5 of 192 (2.6 %) | 24 of 738 (3.3 %) |
+| After を, が, から or と that follows a noun, except the two rows below | 30 of 2,324 (1.3 %) | 50 of 1,205 (4.1 %) | 118 of 4,394 (2.7 %) |
+| The same, 25 or more before and 20 or more after | 21 of 124 (17 %) | 5 of 5 | 15 of 97 (15 %) |
 | …ことから, …観点から and their kin | 8 of 12 | 1 of 2 | 50 of 63 |
 | After に that follows a noun, except the two rows below | 6 of 356 (1.7 %) | 9 of 187 (4.8 %) | 20 of 688 (2.9 %) |
 | に, 25 or more before and 20 or more after | 4 of 26 | 1 of 1 | 1 of 13 |
@@ -121,12 +120,12 @@ A topic's は here takes in the は after a nominalizing の (「気づいたの
 What the counts show:
 
 - **The business writers do not part a noun and its case particle from what
-  follows.** After を, が, から, と, に and へ they put a 読点 in 30 of 2,255
-  places, at any length of sentence, and the drafts in 55 of 1,279:
+  follows.** After を, が, から, と, に and へ they put a 読点 in 36 of 2,737
+  places, at any length of sentence, and the drafts in 59 of 1,470:
   「商品検索APIの応答時間が、夕方のピーク帯に悪化しています。」 and
   「日配品の発注締めを、現在の11時から13時へ繰り下げます。」 are the drafts'.
   The business writers' own 読点 after a case particle stand where both
-  sides are long (17 of 72), and where に closes a phrase that works as an
+  sides are long (21 of 124), and where に closes a phrase that works as an
   adverb or a clause.
 - **After a topic the business writers go by what follows.** Under 12
   characters, 23 of 109 topics hold a 読点; at 25 or more, 136 of 195. This
@@ -160,18 +159,18 @@ other and not whether an essay or a story holds too many.
 | Slides, a proposal | 151 | 23.0 (21-26) | 21 | 19.8 |
 | A set-up manual | 210 | 26.1 (23-34) | 34 | 21.9 |
 | A press release | 108 | 27.3 (21-32) | 26 | 20.9 |
-| Slides, a training course | 228 | 28.2 (25-32) | 59 | 21.1 |
+| Slides, a training course | 228 | 28.2 (25-32) | 60 | 21.0 |
 | A mail of apology | 88 | 28.4 (27-32) | 9 | 25.5 |
 | An engineering blog post | 166 | 28.4 (25-34) | 22 | 24.7 |
 | Minutes | 118 | 30.8 (23-50) | 31 | 22.9 |
 | Copy for a product page | 79 | 31.8 (28-35) | 19 | 24.3 |
 | A scene of a light novel | 65 | 33.0 (31-36) | 15 | 25.6 |
-| A short story | 153 | 35.2 (31-40) | 27 | 29.1 |
-| A university report | 231 | 40.1 (33-46) | 45 | 32.6 |
+| A short story | 153 | 35.2 (31-40) | 28 | 28.9 |
+| A university report | 231 | 40.1 (33-46) | 46 | 32.4 |
 | An essay | 204 | 44.7 (40-54) | 50 | 34.2 |
-| A three-minute speech | 186 | 48.0 (36-70) | 55 | 34.3 |
+| A three-minute speech | 186 | 48.0 (36-70) | 56 | 34.0 |
 
-Of 2,027 読点 the table takes out 419. The business requests land between 18
+Of 2,027 読点 the table takes out 423. The business requests land between 18
 and 26 to 1,000 characters, inside the business set's range. The essay, the
 speech and the report stay above it. What they hold beyond the business
 documents, to 1,000 characters after the script: 読点 after …ても, …でも and
@@ -190,7 +189,7 @@ pause from a habit.
 
 | Kind | Comes out when | Ground |
 | --- | --- | --- |
-| `case` | the 読点 is right after を, が, から, と, に or へ that follows a noun, unless 25 characters or more stand before it and 20 or more after | 30 of 2,255 in the business set, 55 of 1,279 in the drafts (2.2) |
+| `case` | the 読点 is right after を, が, から, と, に or へ that follows a noun, unless 25 characters or more stand before it and 20 or more after | 36 of 2,737 in the business set, 59 of 1,470 in the drafts (2.2) |
 | `topic` | the 読点 is right after a topic's は or a noun's も, and under 12 characters follow; or under 25 follow and the topic holds under 16 | 23 of 109 and 42 of 90 for は, 1 of 67 for も (2.2); 〔石黒〕, 〔岩崎・井伊2024〕 |
 | `scene` | the 読点 is right after では, には, からは, については and their kin, and under 16 characters follow | 12 of 34 (2.2) |
 | `conj` | the 読点 is right after 及び, 並びに, 又は, 若しくは, かつ, あるいは or ないし, and the word does not open the sentence | 30 of 1,135 in BCCWJ 〔岩崎2018〕; 1 of 87 in the business set |
@@ -201,7 +200,7 @@ business set is split, 47 % with a 読点 and 53 % without, and the press
 releases alone hold one in 62 %. The row is set on the side of the blog
 posts, which hold one in 12 %. Before 1.16.0 went out the table was narrower,
 `case` under 60 characters of sentence and `topic` under 12 characters to
-follow, and took out 74 of the drafts' 951 読点 where this one takes 177.
+follow, and took out 74 of the drafts' 951 読点 where this one takes 180.
 
 Inside one sentence the `case` and `conj` 読点 go first and the `topic` and
 `scene` are judged after, by the distance to the 読点 that are left: in
@@ -215,13 +214,16 @@ A `case` 読点 stays in these cases:
   adverb or takes a counter (ために、 最後に、 2020年に、), is a 形状詞 or a
   numeral (同様に、 第一に、), or follows を (…を対象に、);
 - から gives a ground (…ことから、 …の観点から、);
-- と follows a closing bracket (「…」と、): the 読点 closes a quotation;
-- after が or を, the same particle comes again before the next 読点
-  (「窓の外を、合羽を着た配達員が通りすぎた。」), or the next 読点 closes a
-  clause of condition, cause or means (「丸一日以上の時間が、トレーを色分け
-  しただけで、生まれた計算です。」). In both the noun belongs to a later
-  verb, and without the 読点 the reader ties it to the nearer one. The
-  business writers' 読点 in these places are 10 of 534.
+- と follows a closing bracket (「…」と、): the 読点 closes a quotation.
+
+The script reads no dependency, and a 読点 after が or を goes also where
+the noun belongs to a later verb: 「窓の外を、合羽を着た配達員の自転車が
+通りすぎた。」 and 「丸一日以上の時間が、トレーを色分けしただけで、生まれた
+計算です。」 both lose it. The sentences read without it. Where the same
+particle comes again before the next 読点, or the next 読点 closes a clause
+of condition, cause or means, the business writers put a 読点 in 10 of 534
+places and leave it out in the rest, so the table makes no exception for
+them.
 
 Of the others, 場合は、 ときは、 場合には、 and …するには、 close a condition
 and are not counted as a topic or a scene, and とは、 opens a definition.
@@ -239,31 +241,29 @@ A deletion of any kind is dropped when:
 
 The script then checks that the text without its 読点 is the same before and
 after. It never inserts a 読点: where one is missing turns on the structure
-of the sentence, which a tokenizer does not give. For the same reason the
-two guards on が and を are rules of thumb. A 読点 that keeps a noun from the
-wrong verb can still go where neither guard sees it, and each deletion is
-listed so that it can be put back.
+of the sentence, which a tokenizer does not give. Each deletion is listed,
+so that any of them can be put back.
 
 ## 4. What the script does to the sets
 
 | Set | 読点 | Taken out | By kind | 読点 to 1,000 characters, median document |
 | --- | --- | --- | --- | --- |
-| Business | 1,928 | 104 (5.4 %) | topic 65, case 26, scene 12, conj 1 | 26.7 > 25.0 |
-| Press releases | 1,412 | 93 (6.6 %) | | 27.9 > 26.3 |
+| Business | 1,928 | 108 (5.6 %) | topic 65, case 31, scene 11, conj 1 | 26.7 > 25.0 |
+| Press releases | 1,412 | 94 (6.7 %) | | 27.9 > 26.3 |
 | Blog posts | 345 | 5 (1.4 %) | | 21.3 > 20.8 |
-| Alerts | 171 | 6 (3.5 %) | | 25.2 > 24.3 |
-| Drafts | 951 | 177 (18.6 %) | topic 110, case 54, scene 13 | 31.1 > 26.4 |
-| Fourteen kinds (2.3) | 2,027 | 419 (20.7 %) | topic 234, case 155, scene 30 | 31.3 > 25.1 |
-| Ministries | 4,918 | 511 (10.4 %) | topic 285, scene 119, case 105, conj 2 | 35.3 > 32.3 |
+| Alerts | 171 | 9 (5.3 %) | | 25.2 > 23.0 |
+| Drafts | 951 | 180 (18.9 %) | topic 109, case 58, scene 13 | 31.1 > 25.9 |
+| Fourteen kinds (2.3) | 2,027 | 423 (20.9 %) | topic 234, case 159, scene 30 | 31.3 > 25.1 |
+| Ministries | 4,918 | 528 (10.7 %) | topic 283, case 126, scene 117, conj 2 | 35.3 > 32.2 |
 
 Over the 151 documents no deletion changed a character other than a 読点,
-and a second run took out nothing. The 104 of the business set are the cost
+and a second run took out nothing. The 108 of the business set are the cost
 of the table. 65 are after a topic, most of them in press releases:
 「当社は、2020年度に…」, 「…の詳細は、こちらをご覧ください。」.
 
 After the script the drafts hold 0.88 読点 a sentence at 30 to 39
 characters, down from 1.13, where the business documents hold 0.90; at 40 to
-49 characters 1.32 against 1.11, and at 50 to 59, 1.58 against 1.47. 33 of
+49 characters 1.31 against 1.11, and at 50 to 59, 1.56 against 1.47. 33 of
 their 171 sentences of 30 to 39 characters hold no 読点, up from 10, against
 25 of 93 in the business set.
 
@@ -276,7 +276,7 @@ their 171 sentences of 30 to 39 characters hold no 読点, up from 10, against
 | After a word that opens the sentence | 79 % in the business set and 80 % in the drafts |
 | After では, には, については with 16 characters or more to follow | 54 % in the business set |
 | After で | the classifier mixes the case particle with the copula and with うえで and ことで |
-| After a case particle with 25 characters or more before and 20 or more after | 17 of 72 in the business set, where the other places hold 1.3 % |
+| After a case particle with 25 characters or more before and 20 or more after | 21 of 124 in the business set, where the other places hold 1.3 % |
 | After a topic with 25 characters or more to follow, or 12 or more after a topic of 16 or more | 70 % in the business set |
 | Inside code, a table, a heading, a quotation, 「」, 『』 or a parenthesis | the 読点 is someone else's or part of a notation |
 

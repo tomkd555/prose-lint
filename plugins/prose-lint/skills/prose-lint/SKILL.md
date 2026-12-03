@@ -756,8 +756,8 @@ count, in `{SKILL_DIR}/references/touten-japanese.md`: 37 business documents,
 short story. To 1,000 characters the business documents hold 27 読点 at the
 median, the business drafts 31 and the ministries' documents 35; an essay or
 a speech Claude drafts holds 45 to 48. The drafts part a noun and its case
-particle from what follows, 55 times in 1,279 places where the business
-documents do it 30 times in 2,255: 「商品検索APIの応答時間が、夕方のピーク帯に
+particle from what follows, 59 times in 1,470 places where the business
+documents do it 36 times in 2,737: 「商品検索APIの応答時間が、夕方のピーク帯に
 悪化しています。」. They also put a 読点 after a short topic and after a
 noun's も more often than the business writers do.
 
@@ -784,16 +784,13 @@ script inserts nothing. It checks each deletion: the words on both sides must
 be cut the same way by the morphological analysis once the 読点 is gone, and
 the text without its 読点 must be the same before and after.
 
-The table takes out 5 % of the 読点 the business writers themselves put,
+The table takes out 6 % of the 読点 the business writers themselves put,
 most of them after a topic in press releases, and about 20 % of a draft's.
 It does not know a pause from a habit: in a story, in copy and in a speech
 it takes 「店主が、湯気の立つカップを置いた。」 and 「やったことは、それだけ
-です。」 as it takes any other. It reads no dependency either. A 読点 after
-が or を that keeps a noun from the wrong verb stays where one of two rules
-of thumb sees it (「窓の外を、合羽を着た配達員が通りすぎた。」, 「時間が、
-色分けしただけで、生まれた。」) and can go where neither does. So read the
-printed list once after the run, and put back with an Edit a 読点 whose
-sentence now reads two ways; name each one put back in the report.
+です。」 as it takes any other. It reads no dependency either, and takes
+「窓の外を、合羽を着た配達員の自転車が通りすぎた。」 the same way. These
+sentences read without the 読点, and the run leaves them so.
 
 Run it with `--fix` once, after the rewrites of "Writing a fix" are in and
 before the flow check, so it also reads the sentences those rewrites wrote.
@@ -804,7 +801,7 @@ was not taken on papers. Where the user asked for findings and no edit, run
 it without `--fix`.
 
 The printed lines go into the report, one per 読点; past 30, give the count
-by kind and the lines of the ones put back, and offer the full list. The
+by kind and offer the full list. The
 user can put any of them back; a 読点 the user restores is theirs, and a
 later run on the same text would take it out again, so say that too when one
 is restored.
