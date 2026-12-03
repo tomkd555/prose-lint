@@ -1,7 +1,7 @@
 ---
 name: prose-lint
 description: >-
-  Runs the wording linters on a file or pasted text and picks the ones the text's language calls for. For Japanese: a style settled first (genre, reader, 文体 and where the words come from, or style=<name> from a calling skill) that every rewrite is written to; a reader in a fresh context that finds translationese from a sourced reference and judges each sentence against exemplar passages of present-day Japanese for the style (公用文, a 通知, a council report, a white paper, a government technical guide, a review article, two incident reports and award-winning papers); a flow check that counts how the sentences end, join and vary in length, read by paragraph before the fixes and compared with the original after them, so a rewrite keeps how sure each sentence is, how it ties to the next and how much it holds; a norm check that lays the rates of ordinary forms (clause joints, connectives, demonstratives, the passive, noun-and-する verbs) beside a baseline counted from news text and marks a text that leaves them out; a register of 13 translationese forms; textlint with the technical-writing, JTF, AI-writing and AI-words presets, the kana rules of 内閣訓令 and い抜き・さ入れ・フィラー; a register of rejected wordings; natural-japanese's lint with its naturalness score; a sudachipy morphology lint for 公用文作成の考え方 and house rules; an academic mode for papers, theses and reports; and, for blog posts, essays and slide decks (a .pptx included), stop-ai-slop-jp's phrase register, its structure patterns read by the reader and its five-axis score. For English: a reader in a fresh context, textlint, the register's negation row, and vale with proselint, ai-tells and five house rules. For a translation in either direction: a script and a reader in a fresh context that compare the target with its source, and one rewrite pass. Triggers on 「textlint かけて」「lint して」「lint 回して」「校正して」「表記チェック」「vale かけて」「否定形を消して」「否定で定義した文を直して」「AI っぽさを消して」「論文調にして」「論文向けの表現に直して」「レポートの文体にして」「学術的な表現に」「口語表現を直して」「翻訳調を直して」「直訳っぽい」「翻訳っぽい」「英語の直訳になっている」「AI臭を消して」「ブログを直して」「スライドの文言を直して」「翻訳をチェックして」「訳文を確認して」「この翻訳を見て」「無機質な文章を直して」「文章が硬い」「ぶつ切りを直して」「文のつながりを見て」, "run textlint", "lint this file", "proofread this", "check this English draft", "check this translation", "does this read as AI-written". Use it whenever the user names a linter or asks for a wording check on a document.
+  Runs the wording linters on a file or pasted text and picks the ones the text's language calls for. For Japanese: a style settled first (genre, reader, 文体 and where the words come from, or style=<name> from a calling skill) that every rewrite is written to; a reader in a fresh context that finds translationese from a sourced reference and judges each sentence against exemplar passages of present-day Japanese for the style (公用文, a 通知, a council report, a white paper, a government technical guide, a review article, two incident reports and award-winning papers); a flow check that counts how the sentences end, join and vary in length, read by paragraph before the fixes and compared with the original after them, so a rewrite keeps how sure each sentence is, how it ties to the next and how much it holds; a norm check that lays the rates of ordinary forms (clause joints, connectives, demonstratives, the passive, noun-and-する verbs) beside a baseline counted from news text and marks a text that leaves them out; a 読点 fix, a script that deletes by a fixed table the 読点 business writers leave out and lists each one; a register of 13 translationese forms; textlint with the technical-writing, JTF, AI-writing and AI-words presets, the kana rules of 内閣訓令 and い抜き・さ入れ・フィラー; a register of rejected wordings; natural-japanese's lint with its naturalness score; a sudachipy morphology lint for 公用文作成の考え方 and house rules; an academic mode for papers, theses and reports; and, for blog posts, essays and slide decks (a .pptx included), stop-ai-slop-jp's phrase register, its structure patterns read by the reader and its five-axis score. For English: a reader in a fresh context, textlint, the register's negation row, and vale with proselint, ai-tells and five house rules. For a translation in either direction: a script and a reader in a fresh context that compare the target with its source, and one rewrite pass. Triggers on 「textlint かけて」「lint して」「lint 回して」「校正して」「表記チェック」「vale かけて」「否定形を消して」「否定で定義した文を直して」「AI っぽさを消して」「論文調にして」「論文向けの表現に直して」「レポートの文体にして」「学術的な表現に」「口語表現を直して」「翻訳調を直して」「直訳っぽい」「翻訳っぽい」「英語の直訳になっている」「AI臭を消して」「ブログを直して」「スライドの文言を直して」「翻訳をチェックして」「訳文を確認して」「この翻訳を見て」「無機質な文章を直して」「文章が硬い」「ぶつ切りを直して」「文のつながりを見て」, "run textlint", "lint this file", "proofread this", "check this English draft", "check this translation", "does this read as AI-written". Use it whenever the user names a linter or asks for a wording check on a document.
 ---
 
 # Prose lint
@@ -733,6 +733,64 @@ articles the user saved, or newspaper data licensed for research, makes the
 baseline the user's own standard; 20 documents of 10 sentences or more are
 the least a baseline takes.
 
+### 読点
+
+```
+prose-lint-run uv run {SKILL_DIR}/scripts/touten.py <file>
+prose-lint-run uv run {SKILL_DIR}/scripts/touten.py --fix <file>
+```
+
+For a deck, `<file>` is `<tmp>/deck.md`. This layer hands nothing back to be
+ruled on or rewritten. With `--fix` the script edits the file itself: it takes
+out the 読点 that the writers of everyday business documents leave out, by a
+fixed table, and prints each one it took. Without `--fix` it prints the same
+list and leaves the file as it is. The same file gives the same result on
+every run, and no model takes part.
+
+The script can do this because its edit is the deletion of one character.
+The words stay, so the reason this file keeps `textlint --fix` off, that a
+mass rewrite flattens the wording, does not reach it. The table rests on a
+count, in `{SKILL_DIR}/references/touten-japanese.md`: 37 business documents,
+26 documents of ministries, and 32 drafts Claude wrote of business documents
+with no rule in force. To 1,000 characters the business documents hold 27
+読点 at the median, the drafts 31 and the ministries' documents 35. The
+drafts differ from the business documents in one place above all. In a
+sentence under 60 characters they put a 読点 between a noun with を, が, から
+or と and what follows, 48 times in 915 places, where the business documents
+do it twice in 602: 「商品検索APIの応答時間が、夕方のピーク帯に悪化していま
+す。」.
+
+Three kinds of 読点 come out:
+
+- `case`: right after を, が, から or と that follows a noun, in a sentence
+  under 60 characters.
+- `topic`: right after a topic's は, where under 12 characters follow before
+  the next 読点 or the end of the sentence (「原因は、設定の誤りです。」). The
+  business writers leave it out in 82 of 105 such places.
+- `conj`: right after 及び, 並びに, 又は, 若しくは, かつ, あるいは or ないし
+  inside a sentence.
+
+Everything else stays: a 読点 after a 接続助詞 or a 連用中止, between the
+items of a list, after a word that opens the sentence, after では or には,
+after に or で, in a sentence that sets two topics side by side, and inside
+code, a table, a heading, a quotation, 「」 or a parenthesis. The script
+inserts nothing. It checks each deletion: the words on both sides must be cut
+the same way by the morphological analysis once the 読点 is gone, and the
+text without its 読点 must be the same before and after.
+
+Run it with `--fix` once, after the rewrites of "Writing a fix" are in and
+before the flow check, so it also reads the sentences those rewrites wrote.
+Run it in the `business`, `paper`, `article` and `slides` styles. Leave it
+out in `official` and in academic mode, and say so in the report: the
+ministries' own documents hold a 読点 in more of these places, and the count
+was not taken on papers. Where the user asked for findings and no edit, run
+it without `--fix`.
+
+The printed lines go into the report as they are, one per 読点. The user can
+put any of them back; a 読点 the user restores is theirs, and a later run on
+the same text would take it out again, so say that too when one is restored.
+`--json` gives the same list for the ledger.
+
 ### Academic mode
 
 Only in academic mode. Read `{SKILL_DIR}/references/academic-japanese.md` first:
@@ -892,8 +950,9 @@ split or joined, is written again as a whole and read once from its first
 sentence to its last before the Edit. Each Edit can set off the session's write hooks, so one
 Edit per hit multiplies their output by the number of hits.
 
-Once the fixes are in, run the flow check against the copy from before the
-first Edit:
+Once the fixes are in, run `touten.py --fix` on the file as the 読点 section
+says, in the styles it names. Then run the flow check against the copy from
+before the first Edit:
 
 ```
 prose-lint-run uv run {SKILL_DIR}/scripts/flow.py --before <tmp>/original.md <file>
@@ -1163,7 +1222,9 @@ rendering.
 - **Never rewrite the user's text silently, and never mass-apply the lint
   output.** A run over a long document produces more hits than problems, and
   applying them wholesale flattens prose the user wrote deliberately. `textlint
-  --fix` is off the table for the same reason.
+  --fix` is off the table for the same reason. `touten.py --fix` is the one
+  edit a script makes: it deletes 読点 and changes no word, and each 読点 it
+  took is in the report.
 - For Japanese, open with the style line, then the naturalness score and its
   band, then one line from `flow.py`: the mean sentence length, the share of
   sentences of 100 characters or more, the joints per sentence, the share
@@ -1172,13 +1233,16 @@ rendering.
   none of this, so a high score beside a `flat` mark means the text is clean
   and reads as a list. Then one line from `norm.py`: the baseline's name,
   the marked rates with their values, and whether the text is `off`, before
-  the fixes and after them. In academic mode, add a line under the score: that the run was in
+  the fixes and after them. Then `touten.py`'s first line, the 読点 taken
+  out of the total and the 読点 to 1,000 characters before and after, or that
+  the style left it out. In academic mode, add a line under the score: that the run was in
   academic mode and why, and the academic register's hit count before and
   after the fixes. The ledger follows by layer, with the reader's findings as
   one layer; the academic ledger comes after the register's, with each hit's
   sources. For `article` and `slides`, add a line under the score with the
   reader's five-axis score out of 50; stop-ai-slop-jp calls for a rewrite
   under 35. End with the second run's resolved / new / persisting counts,
+  each 読点 `touten.py` took out, by its line with the reason,
   the figures `flow.py --before` marked `flatter` with what was corrected or
   why each stays, every tie a flow fix added, the count of body sentences
   changed out of the total by `flow.py`'s count, and

@@ -38,6 +38,7 @@ The skill detects the document's language and runs the layers for that language.
 | Register | Your own table of rejected wordings | The row of that table on definition by negation |
 | Morphology | `koyobun.py`: checks from 「公用文作成の考え方」, built on sudachipy's morphological analysis | |
 | Flow and norm | `flow.py` counts how the sentences end and join. `norm.py` compares how often the text uses common forms, such as connectives, demonstratives and the passive, with a baseline counted from news text. | |
+| 読点 | `touten.py --fix` deletes the 読点 that business writers leave out, such as the one in 「応答時間が、夕方に悪化しています。」. It works from a fixed table, changes no word, and lists each 読点 it took. | |
 | natural-japanese | Its lint and its naturalness score | |
 | Modes | Translationese, academic writing, and blog posts and slide decks (a `.pptx` included) | |
 | vale | | proselint, ai-tells and five house rules |
@@ -85,5 +86,5 @@ MIT. prose-lint is an independent project. [proselint](https://github.com/ampers
 - `assets/textlint/dict/fukushi.yml` is the dictionary of [textlint-rule-ja-hiragana-fukushi](https://github.com/lostandfound/textlint-rule-ja-hiragana-fukushi) (MIT © Hiroshi Takase) with five entries removed and one duplicate dropped. Its header holds the upstream copyright and permission notice.
 - `assets/vale/.vale.ini` pulls [ai-tells](https://github.com/tbhb/vale-ai-tells) (MIT, Tony Burns) through the vale package hub. The setup downloads [uv](https://github.com/astral-sh/uv) (MIT or Apache-2.0), [vale](https://github.com/vale-cli/vale) (MIT) and [Node.js](https://nodejs.org/) (MIT) from their official releases. This repository stores none of them.
 - `references/exemplars-japanese.md` quotes excerpts under their own terms: government documents under 公共データ利用規約（第1.0版）, and papers and a review under CC BY 4.0. The file gives the source, the URL and the licence of each excerpt.
-- The academic, translationese and flow references restate rules from the guides and studies each file lists, with short quotations for citation.
+- The academic, translationese, flow and 読点 references restate rules from the guides and studies each file lists, with short quotations for citation.
 - The 公用文 rules come from 「公用文作成の考え方」 (文化審議会建議, 2022-01-07), https://www.bunka.go.jp/seisaku/bunkashingikai/kokugo/hokoku/93650001_01.html. The kana rules restate 「公用文における漢字使用等について」 (平成22年内閣訓令第1号).
