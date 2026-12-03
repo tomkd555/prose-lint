@@ -751,32 +751,49 @@ The script can do this because its edit is the deletion of one character.
 The words stay, so the reason this file keeps `textlint --fix` off, that a
 mass rewrite flattens the wording, does not reach it. The table rests on a
 count, in `{SKILL_DIR}/references/touten-japanese.md`: 37 business documents,
-26 documents of ministries, and 32 drafts Claude wrote of business documents
-with no rule in force. To 1,000 characters the business documents hold 27
-読点 at the median, the drafts 31 and the ministries' documents 35. The
-drafts differ from the business documents in one place above all. In a
-sentence under 60 characters they put a 読点 between a noun with を, が, から
-or と and what follows, 48 times in 915 places, where the business documents
-do it twice in 602: 「商品検索APIの応答時間が、夕方のピーク帯に悪化していま
-す。」.
+26 documents of ministries, and 88 drafts Claude wrote with no rule in force,
+32 of business documents and 56 of fourteen kinds of text from slides to a
+short story. To 1,000 characters the business documents hold 27 読点 at the
+median, the business drafts 31 and the ministries' documents 35; an essay or
+a speech Claude drafts holds 45 to 48. The drafts part a noun and its case
+particle from what follows, 55 times in 1,279 places where the business
+documents do it 30 times in 2,255: 「商品検索APIの応答時間が、夕方のピーク帯に
+悪化しています。」. They also put a 読点 after a short topic and after a
+noun's も more often than the business writers do.
 
-Three kinds of 読点 come out:
+Four kinds of 読点 come out. "Before" is the count of characters back to the
+読点 before or the start of the sentence, "after" the count on to the next
+読点 or the end:
 
-- `case`: right after を, が, から or と that follows a noun, in a sentence
-  under 60 characters.
-- `topic`: right after a topic's は, where under 12 characters follow before
-  the next 読点 or the end of the sentence (「原因は、設定の誤りです。」). The
-  business writers leave it out in 82 of 105 such places.
+- `case`: right after を, が, から, と, に or へ that follows a noun, unless
+  25 characters or more stand before and 20 or more after.
+- `topic`: right after a topic's は or a noun's も, where under 12 characters
+  come after (「原因は、設定の誤りです。」), or under 25 after a topic of
+  under 16 (「改善は、続けるほど気づく目が育ちます。」).
+- `scene`: right after では, には, については and their kin, where under 16
+  characters come after.
 - `conj`: right after 及び, 並びに, 又は, 若しくは, かつ, あるいは or ないし
   inside a sentence.
 
 Everything else stays: a 読点 after a 接続助詞 or a 連用中止, between the
-items of a list, after a word that opens the sentence, after では or には,
-after に or で, in a sentence that sets two topics side by side, and inside
-code, a table, a heading, a quotation, 「」 or a parenthesis. The script
-inserts nothing. It checks each deletion: the words on both sides must be cut
-the same way by the morphological analysis once the 読点 is gone, and the
-text without its 読点 must be the same before and after.
+items of a list, after a word that opens the sentence, after で, after a に
+that closes an adverb, a date or a clause (ために、 2020年に、 …を対象に、),
+after 場合は、 and とは、, in a sentence that sets two topics side by side,
+and inside code, a table, a heading, a quotation, 「」 or a parenthesis. The
+script inserts nothing. It checks each deletion: the words on both sides must
+be cut the same way by the morphological analysis once the 読点 is gone, and
+the text without its 読点 must be the same before and after.
+
+The table takes out 5 % of the 読点 the business writers themselves put,
+most of them after a topic in press releases, and about 20 % of a draft's.
+It does not know a pause from a habit: in a story, in copy and in a speech
+it takes 「店主が、湯気の立つカップを置いた。」 and 「やったことは、それだけ
+です。」 as it takes any other. It reads no dependency either. A 読点 after
+が or を that keeps a noun from the wrong verb stays where one of two rules
+of thumb sees it (「窓の外を、合羽を着た配達員が通りすぎた。」, 「時間が、
+色分けしただけで、生まれた。」) and can go where neither does. So read the
+printed list once after the run, and put back with an Edit a 読点 whose
+sentence now reads two ways; name each one put back in the report.
 
 Run it with `--fix` once, after the rewrites of "Writing a fix" are in and
 before the flow check, so it also reads the sentences those rewrites wrote.
@@ -786,9 +803,11 @@ ministries' own documents hold a 読点 in more of these places, and the count
 was not taken on papers. Where the user asked for findings and no edit, run
 it without `--fix`.
 
-The printed lines go into the report as they are, one per 読点. The user can
-put any of them back; a 読点 the user restores is theirs, and a later run on
-the same text would take it out again, so say that too when one is restored.
+The printed lines go into the report, one per 読点; past 30, give the count
+by kind and the lines of the ones put back, and offer the full list. The
+user can put any of them back; a 読点 the user restores is theirs, and a
+later run on the same text would take it out again, so say that too when one
+is restored.
 `--json` gives the same list for the ledger.
 
 ### Academic mode
