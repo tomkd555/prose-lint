@@ -14,7 +14,8 @@ In the Markdown form, the latest `## ` heading above a row names its group,
 and each hit carries it: `[Rewrite]` or `[Read in context]`, for example.
 
 A CSV headed Pattern,Instead,Except holds plain words: Pattern lists words
-split by 、, each matched literally and without regard to case; a word that
+split by 、, each matched literally and without regard to case (\、 writes a 、
+that belongs to the word); a word that
 starts or ends with a Latin letter matches as a whole word. Except may open
 with the flags chat (the hooks leave the row out of replies), quote (a hit
 inside 「」, “” or "" or on a > line is dropped) and solo (a hit next to a kanji
@@ -112,7 +113,7 @@ def word_pattern(cell: str) -> str:
     The words go through ascii_width, as the text they are matched against does.
     """
     alts = []
-    for word in (ascii_width(w.strip()) for w in cell.split("、")):
+    for word in (ascii_width(w.strip().replace("\\、", "、")) for w in regex.split(r"(?<!\\)、", cell)):
         if not word:
             continue
         alt = regex.escape(word)
