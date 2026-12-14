@@ -25,6 +25,7 @@ Prints `ja` or `en` on stdout: `ja` when kana and kanji make up over 10% of the
 deck's non-whitespace text. The hiragana test of the skill's Step 2 misroutes a
 deck of noun-phrase bullets, which hold little hiragana.
 """
+
 from __future__ import annotations
 
 import re
@@ -34,7 +35,11 @@ from pptx import Presentation
 from pptx.enum.shapes import MSO_SHAPE_TYPE, PP_PLACEHOLDER
 from pptx.shapes.picture import Picture
 
-TITLES = {PP_PLACEHOLDER.TITLE, PP_PLACEHOLDER.CENTER_TITLE, PP_PLACEHOLDER.VERTICAL_TITLE}
+TITLES = {
+    PP_PLACEHOLDER.TITLE,
+    PP_PLACEHOLDER.CENTER_TITLE,
+    PP_PLACEHOLDER.VERTICAL_TITLE,
+}
 
 
 def parts(text: str) -> list[str]:
@@ -66,8 +71,14 @@ def shape_lines(shape, skipped: list[str], flat: bool = False):
     if getattr(shape, "has_table", False) and shape.has_table:
         rows = []
         for row in shape.table.rows:
-            cells = ["" if c.is_spanned else "<br>".join(t for p in c.text_frame.paragraphs for t in parts(p.text) if t)
-                     for c in row.cells]
+            cells = [
+                ""
+                if c.is_spanned
+                else "<br>".join(
+                    t for p in c.text_frame.paragraphs for t in parts(p.text) if t
+                )
+                for c in row.cells
+            ]
             rows.append("| " + " | ".join(c.replace("|", "\\|") for c in cells) + " |")
         rows.insert(1, "|" + " --- |" * len(shape.table.columns))
         yield None, "\n".join(rows)
@@ -82,7 +93,11 @@ def shape_lines(shape, skipped: list[str], flat: bool = False):
     # a list, and textlint's list rules then read two lists.
     if isinstance(shape, Picture):
         yield None, "" if flat else "<!-- picture -->"
-    elif getattr(shape, "has_chart", False) and shape.has_chart or kind == MSO_SHAPE_TYPE.IGX_GRAPHIC:
+    elif (
+        getattr(shape, "has_chart", False)
+        and shape.has_chart
+        or kind == MSO_SHAPE_TYPE.IGX_GRAPHIC
+    ):
         skipped.append(shape.name)
         yield None, "" if flat else "<!-- chart or SmartArt -->"
 
@@ -100,10 +115,20 @@ def main() -> int:
         for shape in slide.shapes:
             for title, text in shape_lines(shape, skipped, flat):
                 if text:
-                    out.append(f"{text}\n" if title is None else f"### {text}\n" if title else f"- {text}\n")
+                    out.append(
+                        f"{text}\n"
+                        if title is None
+                        else f"### {text}\n"
+                        if title
+                        else f"- {text}\n"
+                    )
         skipped[start:] = [f"slide {no} {name}" for name in skipped[start:]]
         if slide.has_notes_slide:
-            notes = [t for p in slide.notes_slide.notes_text_frame.paragraphs for t in parts(p.text)]
+            notes = [
+                t
+                for p in slide.notes_slide.notes_text_frame.paragraphs
+                for t in parts(p.text)
+            ]
             if any(notes):
                 out.append("### Notes\n")
                 out.extend(f"{n}\n" for n in notes if n)
@@ -111,7 +136,10 @@ def main() -> int:
     with open(args[1], "w", encoding="utf-8", newline="\n") as f:
         f.write(md)
     if skipped:
-        print(f"pptx_text: text not read from {len(skipped)} chart or SmartArt shapes: {', '.join(skipped)}", file=sys.stderr)
+        print(
+            f"pptx_text: text not read from {len(skipped)} chart or SmartArt shapes: {', '.join(skipped)}",
+            file=sys.stderr,
+        )
     body = re.sub(r"\s|^#+ Slide \d+$|^\|( --- \|)+$", "", md, flags=re.M)
     cjk = len(re.findall(r"[぀-ヿ一-鿿]", body))
     print("ja" if cjk * 10 > len(body) else "en")

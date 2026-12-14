@@ -18,6 +18,7 @@ vale is reported and skipped. On success the plugin version goes to
 .setup-version, which the plugin's SessionStart hook compares to decide on a
 rerun.
 """
+
 import hashlib
 import io
 import json
@@ -90,13 +91,16 @@ def ensure_vale():
     osname = "Windows" if WINDOWS else "macOS" if sys.platform == "darwin" else "Linux"
     name = f"vale_{VALE}_{osname}_{'arm64' if arm() else '64-bit'}.{'zip' if WINDOWS else 'tar.gz'}"
     try:
-        data = fetch(f"https://github.com/vale-cli/vale/releases/download/v{VALE}/{name}", name)
+        data = fetch(
+            f"https://github.com/vale-cli/vale/releases/download/v{VALE}/{name}", name
+        )
         tmp = HOME / "bin" / ".vale-unpack"
         shutil.rmtree(tmp, ignore_errors=True)
         unpack(data, name, tmp)
         shutil.move(str(tmp / exe.name), exe)
         shutil.rmtree(tmp, ignore_errors=True)
         exe.chmod(0o755)
+    # aislop-ignore-next-line ai-slop/swallowed-exception -- setup goes on; the vale layer then reports "skip"
     except (OSError, ValueError, KeyError) as exc:
         print(f"fail: vale download: {exc}")
 
@@ -112,6 +116,7 @@ def ensure_node():
         data = fetch(f"https://nodejs.org/dist/{NODE}/{name}", name)
         unpack(data, name, HOME)
         (HOME / stem).rename(HOME / "node")
+    # aislop-ignore-next-line ai-slop/swallowed-exception -- setup goes on; the npm steps then report "skip"
     except (OSError, ValueError, KeyError) as exc:
         print(f"fail: node download: {exc}")
 
@@ -131,14 +136,18 @@ def run(tool, args, cwd) -> bool:
     try:
         subprocess.run([exe, *args], cwd=cwd, check=True)
     except subprocess.CalledProcessError as exc:
-        print(f"fail: {tool} exited {exc.returncode}; rerun setup.py once the cause is fixed")
+        print(
+            f"fail: {tool} exited {exc.returncode}; rerun setup.py once the cause is fixed"
+        )
         return False
     return True
 
 
 def same(a: Path, b: Path) -> bool:
     """Compare two text files, ignoring CRLF against LF from a git checkout."""
-    return a.read_bytes().replace(b"\r\n", b"\n") == b.read_bytes().replace(b"\r\n", b"\n")
+    return a.read_bytes().replace(b"\r\n", b"\n") == b.read_bytes().replace(
+        b"\r\n", b"\n"
+    )
 
 
 def copy_tree(src: Path, dst: Path):
@@ -151,11 +160,15 @@ def copy_tree(src: Path, dst: Path):
         if path.name.startswith("."):
             # The copy of the last shipped config tells an untouched config from an edited one.
             shipped = target.with_name(target.name + ".shipped")
-            edited = target.exists() and not (shipped.exists() and same(shipped, target))
+            edited = target.exists() and not (
+                shipped.exists() and same(shipped, target)
+            )
             shutil.copy(path, shipped)
             if edited and not same(target, path):
                 # A kept config can name a rule package this release dropped.
-                print(f"kept: {target} differs from the shipped {path}; merge the changes by hand")
+                print(
+                    f"kept: {target} differs from the shipped {path}; merge the changes by hand"
+                )
                 continue
         shutil.copy(path, target)
 
@@ -168,7 +181,9 @@ def main():
     ensure_node()
     ensure_vale()
     ok = run("npm", ["install", "--no-audit", "--no-fund"], HOME / "textlint")
-    ok &= run("vale", ["--config", str(HOME / "vale" / ".vale.ini"), "sync"], HOME / "vale")
+    ok &= run(
+        "vale", ["--config", str(HOME / "vale" / ".vale.ini"), "sync"], HOME / "vale"
+    )
     for sample, name in (
         ("vocabulary.sample.md", "vocabulary.md"),
         ("academic.sample.md", "academic.md"),
@@ -178,9 +193,15 @@ def main():
         if not (HOME / name).exists():
             shutil.copy(ASSETS / sample, HOME / name)
         elif (HOME / name).read_bytes() != (ASSETS / sample).read_bytes():
-            print(f"kept: {HOME / name} differs from the shipped {ASSETS / sample}; merge new rows by hand")
+            print(
+                f"kept: {HOME / name} differs from the shipped {ASSETS / sample}; merge new rows by hand"
+            )
     if ok:
-        version = json.loads(PLUGIN_JSON.read_text(encoding="utf-8"))["version"] if PLUGIN_JSON.exists() else "manual"
+        version = (
+            json.loads(PLUGIN_JSON.read_text(encoding="utf-8"))["version"]
+            if PLUGIN_JSON.exists()
+            else "manual"
+        )
         (HOME / ".setup-version").write_text(version + "\n", encoding="utf-8")
     print(f"ready: {HOME}")
 
