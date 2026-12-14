@@ -33,8 +33,10 @@ of the blocking tier; after 2 denials in a row the call goes through.
 The tiers are SKILL.md's, "Step 3a - Japanese / textlint" and "Step 3b". Every
 failure exits 0: a broken lint must not stop a write or a reply.
 """
+
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import json
 import os
@@ -60,28 +62,69 @@ MAX_GATE = 2  # denials in a row before the plan gate lets a call through
 MAX_SHOWN = 20
 # Points a plan has not settled, which Claude settles by investigating.
 OPEN_MARKS = (
-    r"\bTBD\b", r"\bTBC\b", r"\bTODO\b", r"\?\?\?", r"open questions?", r"to be (decided|determined|confirmed)",
-    r"decide later", r"we (need to|should) decide", r"which approach", r"\bunclear\b", r"not sure",
-    "未定", "検討中", "後で決める", "どちらか", "いずれか")
+    r"\bTBD\b",
+    r"\bTBC\b",
+    r"\bTODO\b",
+    r"\?\?\?",
+    r"open questions?",
+    r"to be (decided|determined|confirmed)",
+    r"decide later",
+    r"we (need to|should) decide",
+    r"which approach",
+    r"\bunclear\b",
+    r"not sure",
+    "未定",
+    "検討中",
+    "後で決める",
+    "どちらか",
+    "いずれか",
+)
 # Points only the user can settle, through AskUserQuestion.
 CONFIRM_MARKS = (
-    r"needs? confirmation", r"\bunconfirmed\b", r"confirm with the user", r"ask the user",
-    r"if the user (prefers|wants)", r"user decides", r"\bpending\b", "要確認", "未確認", "不明", "ユーザーに確認")
+    r"needs? confirmation",
+    r"\bunconfirmed\b",
+    r"confirm with the user",
+    r"ask the user",
+    r"if the user (prefers|wants)",
+    r"user decides",
+    r"\bpending\b",
+    "要確認",
+    "未確認",
+    "不明",
+    "ユーザーに確認",
+)
 OPEN = re.compile("|".join(OPEN_MARKS), re.IGNORECASE)
 CONFIRM = re.compile("|".join(CONFIRM_MARKS), re.IGNORECASE)
 
 # The last segment of a textlint rule id, so preset prefixes do not matter.
 JA_BLOCKING = {
-    "ja-no-redundant-expression", "ja-no-abusage", "ja-no-successive-word",
-    "no-doubled-conjunctive-particle-ga", "no-double-negative-ja", "no-dropping-the-ra",
-    "no-dropping-i", "no-insert-dropping-sa", "no-filler", "no-mix-dearu-desumasu",
-    "prefer-tari-tari", "ja-keishikimeishi", "ja-hiragana-hojodoushi", "ja-hiragana-daimeishi",
-    "ja-hiragana-fukushi", "prh",
+    "ja-no-redundant-expression",
+    "ja-no-abusage",
+    "ja-no-successive-word",
+    "no-doubled-conjunctive-particle-ga",
+    "no-double-negative-ja",
+    "no-dropping-the-ra",
+    "no-dropping-i",
+    "no-insert-dropping-sa",
+    "no-filler",
+    "no-mix-dearu-desumasu",
+    "prefer-tari-tari",
+    "ja-keishikimeishi",
+    "ja-hiragana-hojodoushi",
+    "ja-hiragana-daimeishi",
+    "ja-hiragana-fukushi",
+    "prh",
 }
 JA_ADVISORY = {
-    "no-doubled-joshi", "no-doubled-conjunction", "sentence-length", "max-ten",
-    "no-ai-hype-expressions", "ai-tech-writing-guideline",
-    "no-ai-words", "no-synonyms", "ja-no-weak-phrase",
+    "no-doubled-joshi",
+    "no-doubled-conjunction",
+    "sentence-length",
+    "max-ten",
+    "no-ai-hype-expressions",
+    "ai-tech-writing-guideline",
+    "no-ai-words",
+    "no-synonyms",
+    "ja-no-weak-phrase",
 }
 # A line ending in one of these ends its sentence, so the next line starts a new one.
 SENTENCE_END = ("。", "．", ".", "!", "?", "！", "？", ">", "|")
@@ -107,8 +150,13 @@ def tiers(messages: list[dict], lang: str):
 
 def continues(prev: str, line: str) -> bool:
     """True when `line` carries on a sentence that `prev` started."""
-    return bool(prev.strip()) and not prev.rstrip().endswith(SENTENCE_END) and not (
-        register.LIST_ITEM.match(line) or line.lstrip().startswith(("#", "|", "<")))
+    return (
+        bool(prev.strip())
+        and not prev.rstrip().endswith(SENTENCE_END)
+        and not (
+            register.LIST_ITEM.match(line) or line.lstrip().startswith(("#", "|", "<"))
+        )
+    )
 
 
 def changed_lines(patch: list[dict], text: str) -> set[int]:
@@ -137,7 +185,14 @@ def changed_lines(patch: list[dict], text: str) -> set[int]:
 
 def run_json(args: list[str], stdin: str | None = None):
     try:
-        out = subprocess.run(args, input=stdin, capture_output=True, encoding="utf-8", timeout=120, check=False).stdout
+        out = subprocess.run(
+            args,
+            input=stdin,
+            capture_output=True,
+            encoding="utf-8",
+            timeout=120,
+            check=False,
+        ).stdout
         return json.loads(out) if out.strip() else None
     except (OSError, ValueError, subprocess.SubprocessError):
         return None
@@ -145,7 +200,11 @@ def run_json(args: list[str], stdin: str | None = None):
 
 def textlint(path: Path, lang: str) -> list[dict]:
     js = HOME / "textlint" / "node_modules" / "textlint" / "bin" / "textlint.js"
-    conf = HOME / "textlint" / (".textlintrc.json" if lang == "ja" else ".textlintrc.en.json")
+    conf = (
+        HOME
+        / "textlint"
+        / (".textlintrc.json" if lang == "ja" else ".textlintrc.en.json")
+    )
     node = shutil.which("node")
     if not (node and js.is_file() and conf.is_file()):
         return []
@@ -164,16 +223,30 @@ def vale(path: Path) -> list[dict]:
         return []
     args = [exe, "--config", str(conf), "--output=JSON"]
     try:
-        run = subprocess.run(args + [str(path)], capture_output=True, encoding="utf-8", timeout=120, check=False)
-        if "E201" in run.stderr:  # invalid front matter stops vale, and it prints its error here
-            result = run_json(args + ["--ext=.md"], register.blank_front_matter(path.read_text(encoding="utf-8")))
+        run = subprocess.run(
+            args + [str(path)],
+            capture_output=True,
+            encoding="utf-8",
+            timeout=120,
+            check=False,
+        )
+        if (
+            "E201" in run.stderr
+        ):  # invalid front matter stops vale, and it prints its error here
+            result = run_json(
+                args + ["--ext=.md"],
+                register.blank_front_matter(path.read_text(encoding="utf-8")),
+            )
         else:
             result = json.loads(run.stdout) if run.stdout.strip() else None
     except (OSError, ValueError, subprocess.SubprocessError):
         return []
     try:
-        return [{"line": a["Line"], "ruleId": a["Check"], "message": a["Message"]}
-                for alerts in (result or {}).values() for a in alerts]
+        return [
+            {"line": a["Line"], "ruleId": a["Check"], "message": a["Message"]}
+            for alerts in (result or {}).values()
+            for a in alerts
+        ]
     except (KeyError, TypeError, AttributeError):
         return []
 
@@ -184,7 +257,9 @@ def flat_profile(path: Path):
     script = ROOT / "skills" / "prose-lint" / "scripts" / "flow.py"
     if not (uv and script.is_file()):
         return None
-    result = run_json([uv, "run", "-q", "--no-project", str(script), "--json", str(path)])
+    result = run_json(
+        [uv, "run", "-q", "--no-project", str(script), "--json", str(path)]
+    )
     try:
         profile = result["profile"]
         return profile if profile.get("flat") else None
@@ -198,7 +273,9 @@ def off_norm(path: Path):
     script = ROOT / "skills" / "prose-lint" / "scripts" / "norm.py"
     if not (uv and script.is_file()):
         return None
-    result = run_json([uv, "run", "-q", "--no-project", str(script), "--json", str(path)])
+    result = run_json(
+        [uv, "run", "-q", "--no-project", str(script), "--json", str(path)]
+    )
     try:
         return result if result.get("off") else None
     except AttributeError:
@@ -208,10 +285,14 @@ def off_norm(path: Path):
 def register_hits(text: str, fmt: str = "md", chat: bool = False) -> list[dict]:
     """Match the register; chat leaves out the rows flagged chat, as for a reply."""
     try:
-        entries = register.load_entries(register.read_register(register.default_register()))
+        entries = register.load_entries(
+            register.read_register(register.default_register())
+        )
     except (OSError, UnicodeDecodeError):
         return []
-    return register.find_hits(text, [e for e in entries if not (chat and "chat" in e["flags"])], fmt)
+    return register.find_hits(
+        text, [e for e in entries if not (chat and "chat" in e["flags"])], fmt
+    )
 
 
 def prose_lang(text: str) -> str:
@@ -235,8 +316,10 @@ def textlint_text(text: str, path=None):
 
 
 def textlint_lines(messages: list[dict], suffix: str = "") -> list[str]:
-    out = [f'L{m.get("line")} [{m.get("ruleId")}] {(str(m.get("message") or "").splitlines() or [""])[0]}{suffix}'
-           for m in messages[:MAX_SHOWN]]
+    out = [
+        f"L{m.get('line')} [{m.get('ruleId')}] {(str(m.get('message') or '').splitlines() or [''])[0]}{suffix}"
+        for m in messages[:MAX_SHOWN]
+    ]
     if len(messages) > MAX_SHOWN:
         out.append(f"... and {len(messages) - MAX_SHOWN} more.")
     return out
@@ -249,7 +332,7 @@ def hit_lines(hits: list[dict]) -> list[str]:
         rows.setdefault((h["instead"], h["why"]), []).append(h)
     out = []
     for (instead, why), group in list(rows.items())[:MAX_SHOWN]:
-        at = ", ".join(dict.fromkeys(f'L{h["line"]}' for h in group))
+        at = ", ".join(dict.fromkeys(f"L{h['line']}" for h in group))
         words = ", ".join(dict.fromkeys(f'"{h["matched"]}"' for h in group))
         out.append(f"{at} {words} -> {instead}" + (f" ({why})" if why else ""))
     if len(rows) > MAX_SHOWN:
@@ -269,11 +352,9 @@ def state_dir():
     base.mkdir(parents=True, exist_ok=True)
     now = time.time()
     for f in [*base.glob("block-*"), *base.glob("gate-*"), *base.glob("reply-*.txt")]:
-        try:
+        with contextlib.suppress(OSError):
             if now - f.stat().st_mtime > STALE:
                 f.unlink()
-        except OSError:
-            pass
     return base
 
 
@@ -290,10 +371,15 @@ def holds_rows(path: Path) -> bool:
     They hold the rejected wordings as register rows and as test inputs.
     """
     parts = [p.lower() for p in path.parts]
-    if any(parts[i:i + 2] in (["skills", "prose-lint"], ["prose-lint", "hooks"]) for i in range(len(parts) - 1)):
+    if any(
+        parts[i : i + 2] in (["skills", "prose-lint"], ["prose-lint", "hooks"])
+        for i in range(len(parts) - 1)
+    ):
         return True
-    return inside(path, HOME) or any(path.resolve() == register.default_register(kind).resolve()
-                                     for kind in register.REGISTERS)
+    return inside(path, HOME) or any(
+        path.resolve() == register.default_register(kind).resolve()
+        for kind in register.REGISTERS
+    )
 
 
 def lint_file(data: dict) -> int:
@@ -308,42 +394,66 @@ def lint_file(data: dict) -> int:
     if not content.strip():
         return 0
     response = data.get("tool_response") or {}
-    lines = None  # a new file, or a Claude Code that sends no patch: report the whole file
+    lines = (
+        None  # a new file, or a Claude Code that sends no patch: report the whole file
+    )
     if response.get("type") != "create" and "structuredPatch" in response:
-        lines = changed_lines(response["structuredPatch"], content.replace("\r\n", "\n"))
+        lines = changed_lines(
+            response["structuredPatch"], content.replace("\r\n", "\n")
+        )
         if not lines:
-            return 0  # a deletion, or a rewrite with the same text, adds nothing to read
+            return (
+                0  # a deletion, or a rewrite with the same text, adds nothing to read
+            )
 
     fmt = "html" if suffix in (".html", ".htm") else "md"
     hits = register_hits(content, fmt, chat="claude-reply" in parts)
-    if suffix in CODE:  # identifiers are ASCII: the register's Japanese hits fall in comments and strings
+    if (
+        suffix in CODE
+    ):  # identifiers are ASCII: the register's Japanese hits fall in comments and strings
         hits = [h for h in hits if JAPANESE.search(h["matched"])]
         blocking, advisory, notation = [], [], 0
         flat = norm = None
     else:
         # Routed on the running text: markup, styles and code fences hold no hiragana.
-        lang = prose_lang(content) if fmt == "md" else lang_of(" ".join(t for t, _ in register.units(content, fmt)[0]))
+        lang = (
+            prose_lang(content)
+            if fmt == "md"
+            else lang_of(" ".join(t for t, _ in register.units(content, fmt)[0]))
+        )
         blocking, advisory, notation = tiers(textlint(path, lang), lang)
         if lang == "en":
             advisory += vale(path)
         # Read once, when the file is new: an Edit changes a few lines of a document already read.
-        flat = flat_profile(path) if lang == "ja" and fmt == "md" and lines is None else None
-        norm = off_norm(path) if lang == "ja" and fmt == "md" and lines is None else None
+        flat = (
+            flat_profile(path)
+            if lang == "ja" and fmt == "md" and lines is None
+            else None
+        )
+        norm = (
+            off_norm(path) if lang == "ja" and fmt == "md" and lines is None else None
+        )
     if lines is not None:
-        blocking, advisory, hits = ([f for f in found if f.get("line") in lines] for found in (blocking, advisory, hits))
+        blocking, advisory, hits = (
+            [f for f in found if f.get("line") in lines]
+            for found in (blocking, advisory, hits)
+        )
         notation = 0
 
     has_block = bool(blocking or hits)
     key = hashlib.sha256(str(path).lower().encode("utf-8")).hexdigest()[:32]
-    counter = (state_dir() or Path(tempfile.gettempdir())) / f"block-{session_id(data)}-{key}"
+    counter = (
+        state_dir() or Path(tempfile.gettempdir())
+    ) / f"block-{session_id(data)}-{key}"
     if not has_block:
         counter.unlink(missing_ok=True)
         if not (advisory or flat or norm):
             return 0
     else:
         # The loop guard counts blocks on the same findings: a new finding is reported afresh.
-        found = sorted(f'{m.get("ruleId")}|{m.get("message")}' for m in blocking) + sorted(
-            f'{h["matched"]}|{h["instead"]}' for h in hits)
+        found = sorted(
+            f"{m.get('ruleId')}|{m.get('message')}" for m in blocking
+        ) + sorted(f"{h['matched']}|{h['instead']}" for h in hits)
         sig = hashlib.sha256("\n".join(found).encode("utf-8")).hexdigest()[:16]
         try:
             count, last = counter.read_text(encoding="utf-8").split()
@@ -356,42 +466,66 @@ def lint_file(data: dict) -> int:
 
     out = [f"[prose-lint] {path}"]
     if blocking:
-        out.append(f"textlint reported {len(blocking)} finding(s) to fix. Rewrite those passages before continuing.")
+        out.append(
+            f"textlint reported {len(blocking)} finding(s) to fix. Rewrite those passages before continuing."
+        )
         out += textlint_lines(blocking)
     if hits:
-        out.append(f"The register matched {len(hits)} wording(s). A hit may stay when the wording is right "
-                   "in context; say why. Otherwise rewrite it.")
+        out.append(
+            f"The register matched {len(hits)} wording(s). A hit may stay when the wording is right "
+            "in context; say why. Otherwise rewrite it."
+        )
         out += hit_lines(hits)
     if advisory:
-        out.append(f"{len(advisory)} advisory finding(s) do not block: fix the ones that hold and say why each "
-                   "of the others stays.")
+        out.append(
+            f"{len(advisory)} advisory finding(s) do not block: fix the ones that hold and say why each "
+            "of the others stays."
+        )
         out += textlint_lines(advisory)
     if notation:
-        out.append(f"{notation} notation finding(s) were also reported; leave them alone.")
+        out.append(
+            f"{notation} notation finding(s) were also reported; leave them alone."
+        )
     if blocking or hits or advisory:
-        out.append("Rewrite the sentence a finding sits in, and keep what the sentence did: how sure it is, the "
-                   "reason or the contrast it carried, and its tie to the sentences around it. Add no fact.")
+        out.append(
+            "Rewrite the sentence a finding sits in, and keep what the sentence did: how sure it is, the "
+            "reason or the contrast it carried, and its tie to the sentences around it. Add no fact."
+        )
     if flat:
-        out.append(f'flow.py reads this file as flat: {flat["lone_pct"]} % of its body sentences join nothing around '
-                   f'them, and a sentence holds {flat["joints_per_sentence"]} clause joints. Reread it by paragraph. Join '
-                   "sentences whose cause, contrast or condition the text already states, and end each sentence by "
-                   "what it is: a fact, its reason, a judgement, a request. Add no fact, and leave a list of steps or "
-                   "of measured values as it is. This does not block.")
+        out.append(
+            f"flow.py reads this file as flat: {flat['lone_pct']} % of its body sentences join nothing around "
+            f"them, and a sentence holds {flat['joints_per_sentence']} clause joints. Reread it by paragraph. Join "
+            "sentences whose cause, contrast or condition the text already states, and end each sentence by "
+            "what it is: a fact, its reason, a judgement, a request. Add no fact, and leave a list of steps or "
+            "of measured values as it is. This does not block."
+        )
     if norm:
         marked = [r for r in norm["rates"] if r["mark"]]
-        out.append(f'norm.py reads this file as off its baseline of human-written text ({norm["baseline"]}): '
-                   + "; ".join(f'{r["rate"]} {r["value"]}, where 95 % of the baseline documents hold '
-                               f'{r["low"] if r["mark"] == "low" else r["high"]} or {"more" if r["mark"] == "low" else "less"}'
-                               for r in marked)
-                   + ". The text leaves out forms ordinary Japanese uses. Reread it by paragraph and write the "
-                   "sentences as a news article or a business report would: " + " ".join(r["hint"] + "。" for r in marked)
-                   + " Add no fact. This does not block.")
+        out.append(
+            f"norm.py reads this file as off its baseline of human-written text ({norm['baseline']}): "
+            + "; ".join(
+                f"{r['rate']} {r['value']}, where 95 % of the baseline documents hold "
+                f"{r['low'] if r['mark'] == 'low' else r['high']} or {'more' if r['mark'] == 'low' else 'less'}"
+                for r in marked
+            )
+            + ". The text leaves out forms ordinary Japanese uses. Reread it by paragraph and write the "
+            "sentences as a news article or a business report would: "
+            + " ".join(r["hint"] + "。" for r in marked)
+            + " Add no fact. This does not block."
+        )
     if has_block:
-        out.append(f"If a finding cannot be followed, state the reason and let the user decide. After "
-                   f"{MAX_BLOCKS} blocks in a row on the same findings, the hook stops reporting them.")
+        out.append(
+            f"If a finding cannot be followed, state the reason and let the user decide. After "
+            f"{MAX_BLOCKS} blocks in a row on the same findings, the hook stops reporting them."
+        )
         result = {"decision": "block", "reason": "\n".join(out)}
     else:
-        result = {"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": "\n".join(out)}}
+        result = {
+            "hookSpecificOutput": {
+                "hookEventName": "PostToolUse",
+                "additionalContext": "\n".join(out),
+            }
+        }
     print(json.dumps(result, ensure_ascii=False))
     return 0
 
@@ -418,30 +552,44 @@ def lint_reply(data: dict) -> int:
     # the opening words name the reply they belong to.
     head = text.strip().splitlines()[0][:30]
     total = len(blocking) + len(hits) + len(advisory)
-    out = [f'[prose-lint] The reply that began "{head}" tripped {total} wording finding(s):']
-    out += textlint_lines(blocking) + hit_lines(hits) + textlint_lines(advisory, " (advisory)")
-    out.append("Apply these from this reply on, and do not re-send that reply. A register hit may stay "
-               "when the wording is right in context; say why.")
+    out = [
+        f'[prose-lint] The reply that began "{head}" tripped {total} wording finding(s):'
+    ]
+    out += (
+        textlint_lines(blocking)
+        + hit_lines(hits)
+        + textlint_lines(advisory, " (advisory)")
+    )
+    out.append(
+        "Apply these from this reply on, and do not re-send that reply. A register hit may stay "
+        "when the wording is right in context; say why."
+    )
     # Appended: two Stop events can fire before the next prompt.
     with path.open("a", encoding="utf-8") as f:
         f.write("\n".join(out) + "\n")
     return 0
 
 
-def log_reply(data: dict, blocking: list[dict], hits: list[dict], advisory: list[dict]) -> None:
+def log_reply(
+    data: dict, blocking: list[dict], hits: list[dict], advisory: list[dict]
+) -> None:
     """Append one line per finding: time|L<line>|<rule or register>|<message or word>|<advisory or instead>."""
     stamp = time.strftime("%Y-%m-%d %H:%M:%S")
     first = lambda m: (str(m.get("message") or "").splitlines() or [""])[0]
-    lines = ([f'{stamp}|L{m.get("line")}|{m.get("ruleId")}|{first(m)}|' for m in blocking]
-             + [f'{stamp}|L{h["line"]}|register|{h["matched"]}|{h["instead"]}' for h in hits]
-             + [f'{stamp}|L{m.get("line")}|{m.get("ruleId")}|{first(m)}|advisory' for m in advisory])
+    lines = (
+        [f"{stamp}|L{m.get('line')}|{m.get('ruleId')}|{first(m)}|" for m in blocking]
+        + [f"{stamp}|L{h['line']}|register|{h['matched']}|{h['instead']}" for h in hits]
+        + [
+            f"{stamp}|L{m.get('line')}|{m.get('ruleId')}|{first(m)}|advisory"
+            for m in advisory
+        ]
+    )
     base = Path(os.environ.get("PROSE_LINT_REPLY_LOG_DIR") or HOME / "logs" / "replies")
-    try:
+    # the log serves a later review; the findings still reach the next prompt
+    with contextlib.suppress(OSError):
         base.mkdir(parents=True, exist_ok=True)
         with (base / f"{session_id(data)}.log").open("a", encoding="utf-8") as f:
             f.write("\n".join(lines) + "\n")
-    except OSError:
-        pass  # the log serves a later review; the findings still reach the next prompt
 
 
 def markers(text: str, pattern) -> list[str]:
@@ -465,18 +613,29 @@ def plan_gate(data: dict) -> int:
         open_, confirm = markers(text, OPEN), markers(text, CONFIRM)
         blocking = textlint_text(text, tool_input.get("planFilePath"))[0]
         if open_:
-            out += [f"{len(open_)} point(s) look unresolved. Investigate each and write the answer into the plan:",
-                    *open_[:MAX_SHOWN]]
+            out += [
+                f"{len(open_)} point(s) look unresolved. Investigate each and write the answer into the plan:",
+                *open_[:MAX_SHOWN],
+            ]
         if confirm:
-            out += [(f"{len(confirm)} point(s) look unconfirmed. Settle them with AskUserQuestion, then write the "
-                     "answer into the plan:"), *confirm[:MAX_SHOWN]]
+            out += [
+                (
+                    f"{len(confirm)} point(s) look unconfirmed. Settle them with AskUserQuestion, then write the "
+                    "answer into the plan:"
+                ),
+                *confirm[:MAX_SHOWN],
+            ]
         if blocking:
-            out += [f"textlint reported {len(blocking)} wording finding(s) in the plan. Rewrite those passages.",
-                    *textlint_lines(blocking)]
+            out += [
+                f"textlint reported {len(blocking)} wording finding(s) in the plan. Rewrite those passages.",
+                *textlint_lines(blocking),
+            ]
         if open_ or confirm:
-            out.append("A risk or assumption stated as such under a Risks or Assumptions heading may stay; say so "
-                       "and present the plan again. Anything else has to be settled first.")
-        head = f'[prose-lint] {tool_input.get("planFilePath") or "the plan"}'
+            out.append(
+                "A risk or assumption stated as such under a Risks or Assumptions heading may stay; say so "
+                "and present the plan again. Anything else has to be settled first."
+            )
+        head = f"[prose-lint] {tool_input.get('planFilePath') or 'the plan'}"
     elif tool == "AskUserQuestion":
         parts = []
         for q in tool_input.get("questions") or []:
@@ -488,15 +647,21 @@ def plan_gate(data: dict) -> int:
             return 0
         blocking = textlint_text(text)[0]
         if blocking:
-            out += [f"textlint reported {len(blocking)} wording finding(s) in the question. Rewrite those passages.",
-                    *textlint_lines(blocking),
-                    ("Line numbers count the question, its header and its option labels and descriptions, "
-                     "joined in that order.")]
+            out += [
+                f"textlint reported {len(blocking)} wording finding(s) in the question. Rewrite those passages.",
+                *textlint_lines(blocking),
+                (
+                    "Line numbers count the question, its header and its option labels and descriptions, "
+                    "joined in that order."
+                ),
+            ]
         head = "[prose-lint] AskUserQuestion"
     else:
         return 0
 
-    counter = (state_dir() or Path(tempfile.gettempdir())) / f"gate-{session_id(data)}-{tool}"
+    counter = (
+        state_dir() or Path(tempfile.gettempdir())
+    ) / f"gate-{session_id(data)}-{tool}"
     try:
         count = int(counter.read_text(encoding="utf-8"))
     except (OSError, ValueError):
@@ -505,9 +670,23 @@ def plan_gate(data: dict) -> int:
         counter.unlink(missing_ok=True)
         return 0
     counter.write_text(str(count + 1), encoding="utf-8")
-    out = [head, *out, f"If a finding does not hold, say why and try again. After {MAX_GATE} denials the call goes through."]
-    print(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
-                                             "permissionDecisionReason": "\n".join(out)}}, ensure_ascii=False))
+    out = [
+        head,
+        *out,
+        f"If a finding does not hold, say why and try again. After {MAX_GATE} denials the call goes through.",
+    ]
+    print(
+        json.dumps(
+            {
+                "hookSpecificOutput": {
+                    "hookEventName": "PreToolUse",
+                    "permissionDecision": "deny",
+                    "permissionDecisionReason": "\n".join(out),
+                }
+            },
+            ensure_ascii=False,
+        )
+    )
     return 0
 
 
@@ -528,7 +707,12 @@ def inject(data: dict) -> int:
 def main() -> int:
     try:
         data = json.loads(sys.stdin.buffer.read().decode("utf-8"))
-        mode = {"file": lint_file, "reply": lint_reply, "inject": inject, "plan": plan_gate}[sys.argv[1]]
+        mode = {
+            "file": lint_file,
+            "reply": lint_reply,
+            "inject": inject,
+            "plan": plan_gate,
+        }[sys.argv[1]]
         return mode(data) if isinstance(data, dict) else 0
     except Exception:  # noqa: BLE001 - fail open: a broken lint must not stop a write or a reply
         return 0

@@ -73,16 +73,22 @@ import re
 import sys
 from pathlib import Path
 
+
 def find_textcore_dir() -> Path | None:
     env = os.environ.get("NATURAL_JAPANESE_SCRIPTS")
     candidates = [Path(env)] if env else []
-    candidates.append(Path(__file__).resolve().parent.parent / "vendor/natural-japanese/scripts")
+    candidates.append(
+        Path(__file__).resolve().parent.parent / "vendor/natural-japanese/scripts"
+    )
     return next((c for c in candidates if (c / "textcore.py").is_file()), None)
 
 
 TEXTCORE_DIR = find_textcore_dir()
 if TEXTCORE_DIR is None:
-    print("error: vendor/natural-japanese/scripts/textcore.py is missing; reinstall prose-lint or set NATURAL_JAPANESE_SCRIPTS", file=sys.stderr)
+    print(
+        "error: vendor/natural-japanese/scripts/textcore.py is missing; reinstall prose-lint or set NATURAL_JAPANESE_SCRIPTS",
+        file=sys.stderr,
+    )
     sys.exit(1)
 sys.path.insert(0, str(TEXTCORE_DIR))
 try:
@@ -95,7 +101,10 @@ try:
         strip_trailing_symbols,
     )
 except ImportError as exc:  # the marketplace clone is gone or moved
-    print(f"error: textcore.py could not be imported from {TEXTCORE_DIR}: {exc}", file=sys.stderr)
+    print(
+        f"error: textcore.py could not be imported from {TEXTCORE_DIR}: {exc}",
+        file=sys.stderr,
+    )
     sys.exit(1)
 
 CHAIN_THRESHOLD = 3
@@ -103,8 +112,13 @@ COMMA_CHAIN_THRESHOLD = 2
 # について, に対して, として and their kin: a 格助詞, a verb and て to the
 # tokeniser, one particle to the reader, so they join no clauses.
 COMPOUND_PARTICLES = {
-    ("に", "つく"), ("に", "対する"), ("に", "関する"), ("に", "よる"),
-    ("に", "おく"), ("に", "とる"), ("と", "する"),
+    ("に", "つく"),
+    ("に", "対する"),
+    ("に", "関する"),
+    ("に", "よる"),
+    ("に", "おく"),
+    ("に", "とる"),
+    ("と", "する"),
 }
 # The guideline's examples are 模する, 擬する, 賭する and 滅する. These three work
 # as particles, so this script exempts them.
@@ -133,9 +147,44 @@ HINTS = {
 # by one, since 同義語 and 同順位 name no earlier item; 同 as a word of its own
 # (「同」「同 減少」「同、2022年」) is matched in _header_findings.
 REFERRING = {
-    "この", "その", "あの", "これ", "それ", "あれ", "ここ", "そこ", "あそこ", "こちら", "そちら", "あちら",
-    "当該", "上記", "下記", "前記", "後記", "上述", "前述", "後述", "左記", "右記", "前者", "後者", "その後",
-    "同上", "同左", "同右", "同前", "同社", "同氏", "同年", "同月", "同日", "同所", "同表", "同図", "同欄",
+    "この",
+    "その",
+    "あの",
+    "これ",
+    "それ",
+    "あれ",
+    "ここ",
+    "そこ",
+    "あそこ",
+    "こちら",
+    "そちら",
+    "あちら",
+    "当該",
+    "上記",
+    "下記",
+    "前記",
+    "後記",
+    "上述",
+    "前述",
+    "後述",
+    "左記",
+    "右記",
+    "前者",
+    "後者",
+    "その後",
+    "同上",
+    "同左",
+    "同右",
+    "同前",
+    "同社",
+    "同氏",
+    "同年",
+    "同月",
+    "同日",
+    "同所",
+    "同表",
+    "同図",
+    "同欄",
 }
 ROLE_WORDS = {"課題", "例題", "問題", "目標", "まとめ", "要点", "目次", "結論"}
 TABLE_SEPARATOR_RE = re.compile(r"^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$")
@@ -146,7 +195,9 @@ SLIDE_RE = re.compile(r"^## Slide \d+$")
 # What can follow a sentence's predicate: a citation, a parenthesis, a note mark
 # (「と呼ぶ[1]」「という説である（同等説）[2]」「できた1）」). The predicate before it
 # decides whether the sentence ends in a noun.
-TAIL_NOTE_RE = re.compile(r"(?:\s*(?:\[[\d,\s\-–〜~]+\]|［[^［］]*］|（[^（）]*）|\([^()]*\)|(?<=[ぁ-ゖ])\d+）))+\s*$")
+TAIL_NOTE_RE = re.compile(
+    r"(?:\s*(?:\[[\d,\s\-–〜~]+\]|［[^［］]*］|（[^（）]*）|\([^()]*\)|(?<=[ぁ-ゖ])\d+）))+\s*$"
+)
 
 
 def _pos(m) -> tuple:
@@ -155,11 +206,18 @@ def _pos(m) -> tuple:
 
 def _compound_particle(ms: list, i: int) -> bool:
     v = i - 1 if ms[i].surface() == "て" else i
-    return v >= 1 and (ms[v - 1].surface(), ms[v].dictionary_form()) in COMPOUND_PARTICLES
+    return (
+        v >= 1 and (ms[v - 1].surface(), ms[v].dictionary_form()) in COMPOUND_PARTICLES
+    )
 
 
 def _finding(line: int, check: str, excerpt: str, **fmt) -> dict:
-    return {"line": line, "check": check, "excerpt": excerpt, "hint": HINTS[check].format(**fmt)}
+    return {
+        "line": line,
+        "check": check,
+        "excerpt": excerpt,
+        "hint": HINTS[check].format(**fmt),
+    }
 
 
 def _findings_for(sentence, line: int, raw: str, ms: list) -> list[dict]:
@@ -182,7 +240,10 @@ def _findings_for(sentence, line: int, raw: str, ms: list) -> list[dict]:
         # が as a 接続助詞 joins two clauses; the guideline keeps it for
         # contrast. Whether the clauses contrast is the caller's reading.
         if pos[0] == "助詞" and pos[1] == "接続助詞" and surf == "が":
-            add("ga_conjunction", "".join(x.surface() for x in ms[max(0, i - 6) : i + 1]))
+            add(
+                "ga_conjunction",
+                "".join(x.surface() for x in ms[max(0, i - 6) : i + 1]),
+            )
 
         # させていただく: する(未然)+せる+て+いただく, in any spelling of いただく.
         if (
@@ -193,11 +254,19 @@ def _findings_for(sentence, line: int, raw: str, ms: list) -> list[dict]:
             and ms[i + 1].surface() == "て"
             and ms[i + 2].dictionary_form() in {"いただく", "頂く"}
         ):
-            add("sasete_itadaku", "".join(x.surface() for x in ms[max(0, i - 2) : i + 3]))
+            add(
+                "sasete_itadaku",
+                "".join(x.surface() for x in ms[max(0, i - 2) : i + 3]),
+            )
 
         # passive: れる/られる right after a verb (possible, honorific and
         # spontaneous readings share the form, so the ruling is the caller's).
-        if pos[0] == "助動詞" and lemma in {"れる", "られる"} and i > 0 and _pos(ms[i - 1])[0] == "動詞":
+        if (
+            pos[0] == "助動詞"
+            and lemma in {"れる", "られる"}
+            and i > 0
+            and _pos(ms[i - 1])[0] == "動詞"
+        ):
             add("passive", ms[i - 1].surface() + surf)
 
         # clause chain: a 接続助詞, or a 連用形 verb/adjective before a 読点 (中止法).
@@ -206,7 +275,9 @@ def _findings_for(sentence, line: int, raw: str, ms: list) -> list[dict]:
         # both counts.
         before_comma = i + 1 < len(ms) and _pos(ms[i + 1])[1] == "読点"
         is_joint = (pos[0] == "助詞" and pos[1] == "接続助詞") or (
-            pos[0] in {"動詞", "形容詞", "助動詞"} and pos[5].startswith("連用形") and before_comma
+            pos[0] in {"動詞", "形容詞", "助動詞"}
+            and pos[5].startswith("連用形")
+            and before_comma
         )
         if is_joint and not _compound_particle(ms, i):
             chain += 1
@@ -214,7 +285,11 @@ def _findings_for(sentence, line: int, raw: str, ms: list) -> list[dict]:
 
         # 漢字１字＋する, either as one verb token (資する) or as a one-kanji
         # noun followed by する (達＋する).
-        if pos[0] == "動詞" and KANJI_SURU_RE.match(lemma) and lemma not in KANJI_SURU_ALLOW:
+        if (
+            pos[0] == "動詞"
+            and KANJI_SURU_RE.match(lemma)
+            and lemma not in KANJI_SURU_ALLOW
+        ):
             add("kanji_suru", surf)
         elif (
             pos[0] == "名詞"
@@ -251,9 +326,14 @@ def _findings_for(sentence, line: int, raw: str, ms: list) -> list[dict]:
     if core != text and core.strip():
         from sudachipy import SplitMode
 
-        body = strip_trailing_symbols(list(get_tokenizer().tokenize(core, SplitMode.C))) or body
+        body = (
+            strip_trailing_symbols(list(get_tokenizer().tokenize(core, SplitMode.C)))
+            or body
+        )
     last = body[-1]
-    has_letters = re.search(r"[一-鿿々ぁ-ゖァ-ヺA-Za-z0-9]", last.surface())  # emoji tag as 名詞
+    has_letters = re.search(
+        r"[一-鿿々ぁ-ゖァ-ヺA-Za-z0-9]", last.surface()
+    )  # emoji tag as 名詞
     if _pos(last)[0] in {"名詞", "代名詞"} and has_letters and sentence["closed"]:
         add("nominal_ending", raw)
 
@@ -262,7 +342,9 @@ def _findings_for(sentence, line: int, raw: str, ms: list) -> list[dict]:
     tail_start = 0
     for i, m in enumerate(body):
         pos = _pos(m)
-        if pos[0] in {"名詞", "代名詞"} or (pos[0] == "助詞" and pos[1] in {"格助詞", "係助詞", "副助詞"}):
+        if pos[0] in {"名詞", "代名詞"} or (
+            pos[0] == "助詞" and pos[1] in {"格助詞", "係助詞", "副助詞"}
+        ):
             tail_start = i + 1
     # The negator has to close the predicate: only auxiliaries and particles may
     # follow it (ないだろう, ませんでした). なんとなく tokenises as なん+と+なく,
@@ -272,7 +354,9 @@ def _findings_for(sentence, line: int, raw: str, ms: list) -> list[dict]:
         is_neg = (_pos(m)[0] == "助動詞" and m.dictionary_form() in NEGATORS) or (
             _pos(m)[0] == "形容詞" and m.dictionary_form() == "ない"
         )
-        if is_neg and all(_pos(x)[0] in {"助動詞", "助詞", "補助記号"} for x in tail[i + 1 :]):
+        if is_neg and all(
+            _pos(x)[0] in {"助動詞", "助詞", "補助記号"} for x in tail[i + 1 :]
+        ):
             add("negated_predicate", raw)
             break
     return out
@@ -282,8 +366,10 @@ def _cells(row: str) -> list[str]:
     """Split a Markdown table row into its cells, without <br>, emphasis or code marks."""
     row = row.strip().removeprefix("|")
     row = row[:-1] if row.endswith("|") and not row.endswith("\\|") else row
-    return [re.sub(r"<br\s*/?>", " ", c).replace("\\|", "|").strip().strip("*_`").strip()
-            for c in re.split(r"(?<!\\)\|", row)]
+    return [
+        re.sub(r"<br\s*/?>", " ", c).replace("\\|", "|").strip().strip("*_`").strip()
+        for c in re.split(r"(?<!\\)\|", row)
+    ]
 
 
 def _header_findings(line: int, cell: str, tok, mode) -> list[dict]:
@@ -295,14 +381,24 @@ def _header_findings(line: int, cell: str, tok, mode) -> list[dict]:
     first = ms[0].surface()
     ditto = first == "同" and (len(ms) == 1 or _pos(ms[1])[0] in {"空白", "補助記号"})
     # その他 names a category, and これまで and これから a time.
-    named = len(ms) > 1 and (first, ms[1].surface()) in {("その", "他"), ("その", "ほか"), ("これ", "まで"), ("これ", "から")}
+    named = len(ms) > 1 and (first, ms[1].surface()) in {
+        ("その", "他"),
+        ("その", "ほか"),
+        ("これ", "まで"),
+        ("これ", "から"),
+    }
     if (first in REFERRING or ditto) and not named:
         out.append(_finding(line, "table_deixis", cell, word=first))
     # Punctuation after the particle is dropped; a closing bracket stays, so the
     # が of 「h2（が）」 reads as a quoted token.
     while len(ms) > 1 and _pos(ms[-1])[0] == "補助記号" and _pos(ms[-1])[1] != "括弧閉":
         ms.pop()
-    if _pos(ms[-1])[:2] == ("助詞", "格助詞") and ms[-1].surface() in {"が", "を", "に", "の"}:
+    if _pos(ms[-1])[:2] == ("助詞", "格助詞") and ms[-1].surface() in {
+        "が",
+        "を",
+        "に",
+        "の",
+    }:
         out.append(_finding(line, "table_particle", cell, word=ms[-1].surface()))
     return out
 
@@ -315,7 +411,9 @@ def structure_findings(text: str, tok) -> list[dict]:
     deck = any(SLIDE_RE.match(x) for x in lines)
     out: list[dict] = []
     slides: list[dict] = []
-    fence: tuple[str, int] | None = None  # the open fence's character and length, as textcore tracks it
+    fence: tuple[str, int] | None = (
+        None  # the open fence's character and length, as textcore tracks it
+    )
     for i, line in enumerate(lines):
         if m := FENCE_RE.match(line):
             run = m.group(1)
@@ -327,7 +425,12 @@ def structure_findings(text: str, tok) -> list[dict]:
         if fence:
             continue
         # The header row only: a first column often holds the 同 of a ditto or a quoted answer.
-        if "|" in line and TABLE_SEPARATOR_RE.match(line) and i > 0 and "|" in lines[i - 1]:
+        if (
+            "|" in line
+            and TABLE_SEPARATOR_RE.match(line)
+            and i > 0
+            and "|" in lines[i - 1]
+        ):
             for cell in _cells(lines[i - 1]):
                 out.extend(_header_findings(i, cell, tok, SplitMode.C))
         if not deck:
@@ -341,7 +444,9 @@ def structure_findings(text: str, tok) -> list[dict]:
             slides[-1]["notes"] = True
         elif heading and len(heading.group(1)) == 3:
             slides[-1]["title"].append((i + 1, heading.group(2)))
-        elif line.strip() and not re.fullmatch(r"(- )?\d+", line.strip()):  # a page number is no content
+        elif line.strip() and not re.fullmatch(
+            r"(- )?\d+", line.strip()
+        ):  # a page number is no content
             slides[-1]["other"] = True
     for s in slides:
         if not s["title"]:
@@ -350,7 +455,9 @@ def structure_findings(text: str, tok) -> list[dict]:
         excerpt, whole = " / ".join(parts), "".join(parts)
         # Four letters, or three in lower case, make a word (softmax, Thank You, ask);
         # ET, W1 and KPI are symbols. The thresholds are this skill's.
-        if not JAPANESE_RE.search(whole) and not re.search(r"[A-Za-z]{4}|[a-z]{3}", " ".join(parts)):
+        if not JAPANESE_RE.search(whole) and not re.search(
+            r"[A-Za-z]{4}|[a-z]{3}", " ".join(parts)
+        ):
             out.append(_finding(no, "title_symbol", excerpt))
         if len(parts) > 2:
             out.append(_finding(no, "title_lines", excerpt, n=len(parts)))
@@ -358,13 +465,21 @@ def structure_findings(text: str, tok) -> list[dict]:
         # alone on a slide leaves the reader to guess what it is.
         ms = list(tok.tokenize(whole, SplitMode.C))
         body = strip_trailing_symbols(ms)
-        sentence = bool(re.search("[、，]", whole)) or (body and _pos(body[-1])[0] in {"動詞", "助動詞", "形容詞"})
+        sentence = bool(re.search("[、，]", whole)) or (
+            body and _pos(body[-1])[0] in {"動詞", "助動詞", "形容詞"}
+        )
         # A role word labels the slide when a colon, a は or the end follows it
         # (課題：…, 目標は…); the 問題 of 問題なく labels nothing. A closing line of
         # thanks says what its slide is too.
-        role = "ありがとう" in whole or any(m.surface() in ROLE_WORDS and (
-            k + 1 == len(ms) or _pos(ms[k + 1])[0] in {"補助記号", "空白"} or ms[k + 1].surface() == "は")
-            for k, m in enumerate(ms))
+        role = "ありがとう" in whole or any(
+            m.surface() in ROLE_WORDS
+            and (
+                k + 1 == len(ms)
+                or _pos(ms[k + 1])[0] in {"補助記号", "空白"}
+                or ms[k + 1].surface() == "は"
+            )
+            for k, m in enumerate(ms)
+        )
         if not s["other"] and sentence and not role:
             out.append(_finding(no, "title_only", excerpt))
     return out
@@ -374,7 +489,9 @@ def run(text: str, academic: bool = False) -> tuple[list[dict], dict]:
     # A deck extract holds its slide text in `- ` items, which the mask blanks; read
     # them as body text, and leave the 体言止め of a bullet, the medium's form, alone.
     deck = any(SLIDE_RE.match(x) for x in text.split("\n"))
-    items = {no for no, x in enumerate(text.split("\n"), 1) if deck and x.startswith("- ")}
+    items = {
+        no for no, x in enumerate(text.split("\n"), 1) if deck and x.startswith("- ")
+    }
     body_text = re.sub(r"^- ", "", text, flags=re.MULTILINE) if deck else text
     masked = mask_markdown_structure(body_text)
     lines = iter_lines_with_no(masked)
@@ -389,12 +506,19 @@ def run(text: str, academic: bool = False) -> tuple[list[dict], dict]:
         # piece in its source line: a delimiter, or nothing at a paragraph end.
         raw_line = raw_by_no.get(no, "")
         idx = raw_line.find(raw)
-        after = raw_line[idx + len(raw):].lstrip() if idx >= 0 else ""
+        after = raw_line[idx + len(raw) :].lstrip() if idx >= 0 else ""
         next_line = raw_by_no.get(no + 1, "")
-        closed = after.startswith(("。", "！", "？", "．")) or (after == "" and not next_line.strip())
+        closed = after.startswith(("。", "！", "？", "．")) or (
+            after == "" and not next_line.strip()
+        )
         ms = list(tok.tokenize(sent, SplitMode.C))
-        findings.extend(f for f in _findings_for({"closed": closed, "academic": academic}, no, raw, ms)
-                        if not (f["check"] == "nominal_ending" and no in items))
+        findings.extend(
+            f
+            for f in _findings_for(
+                {"closed": closed, "academic": academic}, no, raw, ms
+            )
+            if not (f["check"] == "nominal_ending" and no in items)
+        )
     findings = sorted(findings + structure_findings(text, tok), key=lambda f: f["line"])
     counts: dict[str, int] = {}
     for f in findings:
@@ -409,7 +533,11 @@ def main() -> int:
         return 0
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("file")
-    ap.add_argument("--academic", action="store_true", help="also list the spoken particles tte and tara")
+    ap.add_argument(
+        "--academic",
+        action="store_true",
+        help="also list the spoken particles tte and tara",
+    )
     ap.add_argument("--json", action="store_true")
     args = ap.parse_args()
     text, err = read_source_file(Path(args.file))
@@ -418,15 +546,25 @@ def main() -> int:
         return 1
     findings, stats = run(text, academic=args.academic)
     if args.json:
-        print(json.dumps({"file": args.file, "stats": stats, "findings": findings}, ensure_ascii=False, indent=2))
+        print(
+            json.dumps(
+                {"file": args.file, "stats": stats, "findings": findings},
+                ensure_ascii=False,
+                indent=2,
+            )
+        )
         return 0
     for f in findings:
-        print(f'L{f["line"]} [{f["check"]}] {f["excerpt"]} - {f["hint"]}')
-    print(f'{len(findings)} finding(s) in {stats["sentences"]} sentence(s): {stats["by_check"]}')
+        print(f"L{f['line']} [{f['check']}] {f['excerpt']} - {f['hint']}")
+    print(
+        f"{len(findings)} finding(s) in {stats['sentences']} sentence(s): {stats['by_check']}"
+    )
     return 0
 
 
 if __name__ == "__main__":
-    sys.stdout.reconfigure(encoding="utf-8")  # a cp932 or cp1252 console cannot print Japanese
+    sys.stdout.reconfigure(
+        encoding="utf-8"
+    )  # a cp932 or cp1252 console cannot print Japanese
     sys.stderr.reconfigure(encoding="utf-8")
     sys.exit(main())

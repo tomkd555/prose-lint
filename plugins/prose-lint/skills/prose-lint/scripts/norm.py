@@ -47,6 +47,7 @@ a news article of 10 sentences often holds none of one of them.
 A document under 10 sentences gets its rates and no marks. Exit code 0; 1 on an
 input error.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -64,16 +65,56 @@ LIST = re.compile(r"^\s*(?:[-*+]|\d+[.)])\s+")
 SPLIT = re.compile(r"(?<=[。！？])")
 KANA = re.compile(r"[ぁ-ゟ]")
 COLON = re.compile(r"[：:]\s*\S")
-DEMONSTRATIVE = {"この", "その", "あの", "こうした", "そうした", "これら", "それら", "こう", "そう"}
+DEMONSTRATIVE = {
+    "この",
+    "その",
+    "あの",
+    "こうした",
+    "そうした",
+    "これら",
+    "それら",
+    "こう",
+    "そう",
+}
 NEGATORS = {"ない", "ぬ", "ん"}
-FEATURES = ("joints", "glue", "ga", "opener", "demonstrative", "passive", "sahen", "negative_end", "colon", "length")
+FEATURES = (
+    "joints",
+    "glue",
+    "ga",
+    "opener",
+    "demonstrative",
+    "passive",
+    "sahen",
+    "negative_end",
+    "colon",
+    "length",
+)
 # The side each marked rate moves to when ordinary forms are left out.
-DIRECTION = {"joints": "low", "glue": "low", "sahen": "low", "negative_end": "high", "colon": "high", "length": "low"}
+DIRECTION = {
+    "joints": "low",
+    "glue": "low",
+    "sahen": "low",
+    "negative_end": "high",
+    "colon": "high",
+    "length": "low",
+}
 HINTS = {
-    ("joints", "low"): "節をつなぐ接続助詞や連用中止が少ない。原因、条件、対比が本文にある文は、ので・が・と・て でつなぐ",
-    ("glue", "low"): "接続助詞「が」、文頭の接続詞、指示語が少ない。前の文との関係が本文にあるなら、また・しかし・そのため や この・その で示す",
-    ("sahen", "low"): "「名詞＋する」の動詞が少ない。確認する、修正する、追加する のように、その分野で使う動詞で書く",
-    ("negative_end", "high"): "否定で終わる文が多い。したことと、その結果を述べる文にする",
+    (
+        "joints",
+        "low",
+    ): "節をつなぐ接続助詞や連用中止が少ない。原因、条件、対比が本文にある文は、ので・が・と・て でつなぐ",
+    (
+        "glue",
+        "low",
+    ): "接続助詞「が」、文頭の接続詞、指示語が少ない。前の文との関係が本文にあるなら、また・しかし・そのため や この・その で示す",
+    (
+        "sahen",
+        "low",
+    ): "「名詞＋する」の動詞が少ない。確認する、修正する、追加する のように、その分野で使う動詞で書く",
+    (
+        "negative_end",
+        "high",
+    ): "否定で終わる文が多い。したことと、その結果を述べる文にする",
     ("colon", "high"): "コロンでつないだ行が多い。主語と述語のある文にする",
     ("length", "low"): "文が短い。関係のある文はつないで 1 文にする",
 }
@@ -86,7 +127,10 @@ def home() -> Path:
 def default_baseline() -> Path:
     env = os.environ.get("PROSE_LINT_NORM_BASELINE")
     candidates = [Path(env)] if env else []
-    candidates += [home() / "norm-baseline.json", Path(__file__).resolve().parent.parent / "assets" / "norm-baseline.json"]
+    candidates += [
+        home() / "norm-baseline.json",
+        Path(__file__).resolve().parent.parent / "assets" / "norm-baseline.json",
+    ]
     return next((c for c in candidates if c.is_file()), candidates[-1])
 
 
@@ -111,7 +155,9 @@ def sentences(text: str, plain: bool = False) -> list[str]:
             line = re.sub(r"\*\*|__", "", line)
             line = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", line)
         stripped = line.strip()
-        if not stripped or (not plain and stripped.startswith(("#", "|", ">", "<", "---"))):
+        if not stripped or (
+            not plain and stripped.startswith(("#", "|", ">", "<", "---"))
+        ):
             flush()
         elif not plain and LIST.match(line):
             flush()
@@ -131,7 +177,10 @@ def rates(sents: list[str], tok) -> dict:
     from sudachipy import SplitMode
 
     n = len(sents)
-    count = dict.fromkeys(("joints", "ga", "opener", "demonstrative", "passive", "negative_end", "colon"), 0)
+    count = dict.fromkeys(
+        ("joints", "ga", "opener", "demonstrative", "passive", "negative_end", "colon"),
+        0,
+    )
     verbs = sahen = 0
     for sent in sents:
         ms = tok.tokenize(sent, SplitMode.C)
@@ -144,34 +193,71 @@ def rates(sents: list[str], tok) -> dict:
             if pos[0] == "助詞" and pos[1] == "接続助詞":
                 count["joints"] += 1
                 count["ga"] += m.surface() == "が"
-            elif (pos[0] in {"動詞", "形容詞", "助動詞"} and pos[5].startswith("連用形")
-                  and i + 1 < len(ms) and ms[i + 1].part_of_speech()[1] == "読点"):
+            elif (
+                pos[0] in {"動詞", "形容詞", "助動詞"}
+                and pos[5].startswith("連用形")
+                and i + 1 < len(ms)
+                and ms[i + 1].part_of_speech()[1] == "読点"
+            ):
                 count["joints"] += 1
-            if pos[0] == "代名詞" and m.surface()[:1] in "こそあ" or pos[0] in {"連体詞", "副詞"} and m.surface() in DEMONSTRATIVE:
+            if (
+                pos[0] == "代名詞"
+                and m.surface()[:1] in "こそあ"
+                or pos[0] in {"連体詞", "副詞"}
+                and m.surface() in DEMONSTRATIVE
+            ):
                 count["demonstrative"] += 1
-            if pos[0] == "助動詞" and m.dictionary_form() in {"れる", "られる"} and i and ms[i - 1].part_of_speech()[0] == "動詞":
+            if (
+                pos[0] == "助動詞"
+                and m.dictionary_form() in {"れる", "られる"}
+                and i
+                and ms[i - 1].part_of_speech()[0] == "動詞"
+            ):
                 count["passive"] += 1
             if pos[0] == "動詞" and pos[1] == "一般":
                 verbs += 1
-            elif pos[0] == "動詞" and m.dictionary_form() == "する" and i and ms[i - 1].part_of_speech()[0] == "名詞":
+            elif (
+                pos[0] == "動詞"
+                and m.dictionary_form() == "する"
+                and i
+                and ms[i - 1].part_of_speech()[0] == "名詞"
+            ):
                 verbs += 1
                 sahen += 1
         # the final predicate: what follows the last noun or case particle
         tail = []
         for m in body:
             pos = m.part_of_speech()
-            if pos[0] in {"名詞", "代名詞"} or (pos[0] == "助詞" and pos[1] in {"格助詞", "係助詞", "副助詞"}):
+            if pos[0] in {"名詞", "代名詞"} or (
+                pos[0] == "助詞" and pos[1] in {"格助詞", "係助詞", "副助詞"}
+            ):
                 tail = []
             else:
                 tail.append(m)
         for i, m in enumerate(tail):
             pos = m.part_of_speech()
-            negator = (pos[0] == "助動詞" and m.dictionary_form() in NEGATORS) or (pos[0] == "形容詞" and m.dictionary_form() == "ない")
-            if negator and all(x.part_of_speech()[0] in {"助動詞", "助詞"} for x in tail[i + 1:]):
+            negator = (pos[0] == "助動詞" and m.dictionary_form() in NEGATORS) or (
+                pos[0] == "形容詞" and m.dictionary_form() == "ない"
+            )
+            if negator and all(
+                x.part_of_speech()[0] in {"助動詞", "助詞"} for x in tail[i + 1 :]
+            ):
                 count["negative_end"] += 1
                 break
     result = {"joints": count["joints"] / n}
-    result.update({k: count[k] * 100 / n for k in ("ga", "opener", "demonstrative", "passive", "negative_end", "colon")})
+    result.update(
+        {
+            k: count[k] * 100 / n
+            for k in (
+                "ga",
+                "opener",
+                "demonstrative",
+                "passive",
+                "negative_end",
+                "colon",
+            )
+        }
+    )
     result["glue"] = result["ga"] + result["opener"] + result["demonstrative"]
     result["sahen"] = sahen * 100 / verbs if verbs else 0.0
     result["length"] = statistics.mean(len(s) for s in sents)
@@ -188,7 +274,11 @@ def build(paths: list[str], name: str, plain: bool) -> dict:
     files: list[Path] = []
     for p in paths:
         pp = Path(p)
-        files += sorted(f for f in pp.rglob("*") if f.suffix.lower() in {".md", ".txt"}) if pp.is_dir() else [pp]
+        files += (
+            sorted(f for f in pp.rglob("*") if f.suffix.lower() in {".md", ".txt"})
+            if pp.is_dir()
+            else [pp]
+        )
     tok = tokenizer()
     rows = []
     total = 0
@@ -201,12 +291,18 @@ def build(paths: list[str], name: str, plain: bool) -> dict:
             rows.append(rates(sents, tok))
             total += len(sents)
     if len(rows) < 20:
-        raise SystemExit(f"error: {len(rows)} document(s) of {MIN_SENTENCES} sentences or more; a baseline needs 20")
+        raise SystemExit(
+            f"error: {len(rows)} document(s) of {MIN_SENTENCES} sentences or more; a baseline needs 20"
+        )
     bands = {}
     for k in FEATURES:
         values = sorted(r[k] for r in rows)
         q = statistics.quantiles(values, n=20, method="inclusive")
-        bands[k] = {"p05": round(q[0], 2), "p50": round(statistics.median(values), 2), "p95": round(q[18], 2)}
+        bands[k] = {
+            "p05": round(q[0], 2),
+            "p50": round(statistics.median(values), 2),
+            "p95": round(q[18], 2),
+        }
     return {"name": name, "documents": len(rows), "sentences": total, "bands": bands}
 
 
@@ -216,10 +312,25 @@ def judge(values: dict, baseline: dict, n: int) -> list[dict]:
         band = baseline["bands"][k]
         mark = ""
         if n >= MIN_SENTENCES:
-            mark = "low" if values[k] < band["p05"] else "high" if values[k] > band["p95"] else ""
+            mark = (
+                "low"
+                if values[k] < band["p05"]
+                else "high"
+                if values[k] > band["p95"]
+                else ""
+            )
             mark = mark if mark == DIRECTION.get(k) else ""
-        out.append({"rate": k, "value": values[k], "median": band["p50"], "low": band["p05"], "high": band["p95"],
-                    "mark": mark, "hint": HINTS.get((k, mark), "")})
+        out.append(
+            {
+                "rate": k,
+                "value": values[k],
+                "median": band["p50"],
+                "low": band["p05"],
+                "high": band["p95"],
+                "mark": mark,
+                "hint": HINTS.get((k, mark), ""),
+            }
+        )
     return out
 
 
@@ -229,7 +340,13 @@ def run(text: str, baseline: dict, plain: bool = False) -> dict:
         return {"sentences": 0, "rates": [], "off": False, "baseline": baseline["name"]}
     rows = judge(rates(sents, tokenizer()), baseline, len(sents))
     marks = sum(1 for r in rows if r["mark"])
-    return {"sentences": len(sents), "rates": rows, "marks": marks, "off": marks >= OFF_MARKS, "baseline": baseline["name"]}
+    return {
+        "sentences": len(sents),
+        "rates": rows,
+        "marks": marks,
+        "off": marks >= OFF_MARKS,
+        "baseline": baseline["name"],
+    }
 
 
 def main() -> int:
@@ -238,13 +355,21 @@ def main() -> int:
     ap.add_argument("--baseline")
     ap.add_argument("--build", metavar="OUT")
     ap.add_argument("--name", default="baseline")
-    ap.add_argument("--plain", action="store_true", help="read the files as plain text, with no Markdown")
+    ap.add_argument(
+        "--plain",
+        action="store_true",
+        help="read the files as plain text, with no Markdown",
+    )
     ap.add_argument("--json", action="store_true")
     args = ap.parse_args()
     if args.build:
         baseline = build(args.paths, args.name, args.plain)
-        Path(args.build).write_text(json.dumps(baseline, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-        print(f'{args.build}: {baseline["documents"]} documents, {baseline["sentences"]} sentences')
+        Path(args.build).write_text(
+            json.dumps(baseline, ensure_ascii=False, indent=1) + "\n", encoding="utf-8"
+        )
+        print(
+            f"{args.build}: {baseline['documents']} documents, {baseline['sentences']} sentences"
+        )
         return 0
     path = Path(args.baseline) if args.baseline else default_baseline()
     try:
@@ -255,16 +380,22 @@ def main() -> int:
         return 1
     result = run(text, baseline, args.plain)
     if args.json:
-        print(json.dumps({"file": args.paths[0], **result}, ensure_ascii=False, indent=1))
+        print(
+            json.dumps({"file": args.paths[0], **result}, ensure_ascii=False, indent=1)
+        )
         return 0
-    print(f'baseline: {baseline["name"]} ({baseline["documents"]} documents); {result["sentences"]} sentence(s)')
+    print(
+        f"baseline: {baseline['name']} ({baseline['documents']} documents); {result['sentences']} sentence(s)"
+    )
     for r in result["rates"]:
-        line = f'{r["rate"]:<14}{r["value"]:>8}   baseline {r["median"]} ({r["low"]} to {r["high"]})'
-        print(line + (f'   {r["mark"]} - {r["hint"]}' if r["mark"] else ""))
+        line = f"{r['rate']:<14}{r['value']:>8}   baseline {r['median']} ({r['low']} to {r['high']})"
+        print(line + (f"   {r['mark']} - {r['hint']}" if r["mark"] else ""))
     if result["sentences"] and result["sentences"] < MIN_SENTENCES:
         print(f"under {MIN_SENTENCES} sentences: no marks")
     elif result.get("off"):
-        print(f'off: {result["marks"]} rates sit on the far side of what 95 % of the baseline documents hold')
+        print(
+            f"off: {result['marks']} rates sit on the far side of what 95 % of the baseline documents hold"
+        )
     return 0
 
 

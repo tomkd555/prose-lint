@@ -39,6 +39,7 @@ before and after. The script inserts nothing and moves nothing.
 --json prints {"file", "commas", "per_1000", "per_1000_after", "removed": [{"line", "kind", "word",
 "excerpt", "reason"}], "fixed"}. Exit code 0; 1 on an input error.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -67,17 +68,19 @@ BUSINESS_PER_1000 = (21, 28)
 MINISTRY_PER_1000 = 35
 
 FENCE = re.compile(r"^\s*(```|~~~)")
-SKIP_LINE = re.compile(r"^\s*(?:#{1,6}\s|>|\||<[!/a-zA-Z]|[-=*_]{3,}\s*$|\[[^\]]+\]:\s)")
+SKIP_LINE = re.compile(
+    r"^\s*(?:#{1,6}\s|>|\||<[!/a-zA-Z]|[-=*_]{3,}\s*$|\[[^\]]+\]:\s)"
+)
 LIST = re.compile(r"^\s*(?:[-*+]|\d+[.)])\s+(?:\[[ xX]\]\s+)?")
 FRONT = re.compile(r"\A﻿?---\r?\n.*?\n---\r?\n", re.DOTALL)
 KANA = re.compile(r"[ぁ-ゖ]")
 KANJI = re.compile(r"[一-鿿々〆]")
 # What a mask hides: its 読点 are someone else's, or belong to a notation.
 INLINE = re.compile(
-    r"`[^`\n]*`"                      # code
-    r"|https?://[^\s）)」』>]+"         # a URL
-    r"|「[^「」\n]*」|『[^『』\n]*』"     # a quotation or a title
-    r"|（[^（）\n]*）|\([^()\n]*\)"     # a parenthesis
+    r"`[^`\n]*`"  # code
+    r"|https?://[^\s）)」』>]+"  # a URL
+    r"|「[^「」\n]*」|『[^『』\n]*』"  # a quotation or a title
+    r"|（[^（）\n]*）|\([^()\n]*\)"  # a parenthesis
     r"|［[^［］\n]*］|【[^【】\n]*】"
 )
 MASK = "Ｘ"  # a full-width letter: sudachi reads a run of it as one noun
@@ -89,26 +92,150 @@ COMMAS = "、，"
 # Words that open a sentence by tying it to the one before or by setting its time, beyond what
 # sudachi tags 接続詞. A 読点 after one is the writer's to keep.
 OPENERS = (
-    "そのため", "このため", "その結果", "この結果", "そこで", "それゆえ", "その上で", "そのうえで", "これにより", "これによって",
-    "一方で", "その一方で", "他方", "反対に", "逆に", "むしろ", "とはいえ", "それでも", "ところが", "加えて", "併せて", "あわせて",
-    "同様に", "言い換えると", "具体的には", "実際には", "というのも", "このように", "こうして", "いずれにせよ", "その後", "その際",
-    "このうち", "そのうち", "なかでも", "中でも", "とりわけ", "まず", "次に", "最後に", "続いて", "さらに", "特に", "例えば", "たとえば",
-    "実際", "実は", "現在", "今回", "今後", "当面", "従来", "近年", "最近", "本日", "当日", "以上", "以下", "それから", "これから",
+    "そのため",
+    "このため",
+    "その結果",
+    "この結果",
+    "そこで",
+    "それゆえ",
+    "その上で",
+    "そのうえで",
+    "これにより",
+    "これによって",
+    "一方で",
+    "その一方で",
+    "他方",
+    "反対に",
+    "逆に",
+    "むしろ",
+    "とはいえ",
+    "それでも",
+    "ところが",
+    "加えて",
+    "併せて",
+    "あわせて",
+    "同様に",
+    "言い換えると",
+    "具体的には",
+    "実際には",
+    "というのも",
+    "このように",
+    "こうして",
+    "いずれにせよ",
+    "その後",
+    "その際",
+    "このうち",
+    "そのうち",
+    "なかでも",
+    "中でも",
+    "とりわけ",
+    "まず",
+    "次に",
+    "最後に",
+    "続いて",
+    "さらに",
+    "特に",
+    "例えば",
+    "たとえば",
+    "実際",
+    "実は",
+    "現在",
+    "今回",
+    "今後",
+    "当面",
+    "従来",
+    "近年",
+    "最近",
+    "本日",
+    "当日",
+    "以上",
+    "以下",
+    "それから",
+    "これから",
 )
-OPENER_RE = re.compile(r"^(?:" + "|".join(sorted(OPENERS, key=len, reverse=True)) + r")")
+OPENER_RE = re.compile(
+    r"^(?:" + "|".join(sorted(OPENERS, key=len, reverse=True)) + r")"
+)
 # 格助詞 + verb that works as one particle: について, に対して, として, によって, において.
-COMPOUND = {("に", "つく"), ("に", "関する"), ("に", "対する"), ("に", "おく"), ("に", "よる"), ("に", "とる"), ("に", "当たる"),
-            ("に", "あたる"), ("に", "伴う"), ("に", "従う"), ("に", "基づく"), ("に", "向ける"), ("と", "する"), ("を", "通ずる"),
-            ("を", "通じる"), ("を", "巡る"), ("を", "めぐる"), ("を", "もつ"), ("を", "持つ"), ("に", "際する"), ("に", "応ずる"), ("に", "応じる")}
+COMPOUND = {
+    ("に", "つく"),
+    ("に", "関する"),
+    ("に", "対する"),
+    ("に", "おく"),
+    ("に", "よる"),
+    ("に", "とる"),
+    ("に", "当たる"),
+    ("に", "あたる"),
+    ("に", "伴う"),
+    ("に", "従う"),
+    ("に", "基づく"),
+    ("に", "向ける"),
+    ("と", "する"),
+    ("を", "通ずる"),
+    ("を", "通じる"),
+    ("を", "巡る"),
+    ("を", "めぐる"),
+    ("を", "もつ"),
+    ("を", "持つ"),
+    ("に", "際する"),
+    ("に", "応ずる"),
+    ("に", "応じる"),
+}
 CASE = {"が", "を", "に", "で", "と", "へ", "から", "より", "まで"}
 NOMINAL = {"名詞", "代名詞", "接尾辞"}
 # A noun + は that closes a condition and is no topic: 「早く終わった場合は、」.
 CLAUSE_HEADS = {"場合", "とき", "時", "際", "限り"}
 # A noun + から that gives a ground: 「確認されていることから、」.
-REASON_HEADS = {"こと", "もの", "ところ", "点", "観点", "理由", "状況", "結果", "経緯", "背景", "立場"}
+REASON_HEADS = {
+    "こと",
+    "もの",
+    "ところ",
+    "点",
+    "観点",
+    "理由",
+    "状況",
+    "結果",
+    "経緯",
+    "背景",
+    "立場",
+}
 # A noun + に that works as an adverb or closes a clause; with 副詞可能 nouns, 形状詞 and numerals.
-NI_HEADS = {"こと", "もの", "ところ", "点", "形", "上", "下", "もと", "基", "元", "逆", "反対", "同様", "目", "番", "方", "とも", "共",
-            "ため", "よう", "うえ", "他", "ほか", "代わり", "かわり", "通り", "とおり", "ごと", "たび", "度", "順", "別", "機", "際"}
+NI_HEADS = {
+    "こと",
+    "もの",
+    "ところ",
+    "点",
+    "形",
+    "上",
+    "下",
+    "もと",
+    "基",
+    "元",
+    "逆",
+    "反対",
+    "同様",
+    "目",
+    "番",
+    "方",
+    "とも",
+    "共",
+    "ため",
+    "よう",
+    "うえ",
+    "他",
+    "ほか",
+    "代わり",
+    "かわり",
+    "通り",
+    "とおり",
+    "ごと",
+    "たび",
+    "度",
+    "順",
+    "別",
+    "機",
+    "際",
+}
 # The order of deletion in a sentence. A 読点 after a case particle goes first; a topic's or a
 # scene's is then measured against what is left, so 「一つは、顧客メモが、途中で壊れていたことです。」
 # keeps the first.
@@ -204,14 +331,18 @@ def slots(sent: str, tok, mode) -> list[dict]:
     """
     ms = list(tok.tokenize(sent, mode))
     is_comma = [_pos(m)[1] == "読点" and m.surface() in COMMAS for m in ms]
-    body = [i for i, m in enumerate(ms) if _pos(m)[0] != "空白" and (is_comma[i] or _pos(m)[0] != "補助記号")]
+    body = [
+        i
+        for i, m in enumerate(ms)
+        if _pos(m)[0] != "空白" and (is_comma[i] or _pos(m)[0] != "補助記号")
+    ]
     comma_at = [m.begin() for m, c in zip(ms, is_comma) if c]
     first = next((i for i in body if not is_comma[i]), None)
     if first is None:
         return []
     length = chars_of(sent)
     stop = len(sent.rstrip(END + " 　"))
-    opener = OPENER_RE.match(sent[ms[first].begin():])
+    opener = OPENER_RE.match(sent[ms[first].begin() :])
     opener_end = ms[first].begin() + opener.end() if opener else None
     rows: list[dict] = []
 
@@ -220,11 +351,17 @@ def slots(sent: str, tok, mode) -> list[dict]:
         comma = i + 1 < len(ms) and is_comma[i + 1]
         before = [c for c in comma_at if c < end]
         after = [c for c in comma_at if c > end]
-        rows.append({
-            "kind": kind, "word": word, "comma": comma, "at": end, "length": length,
-            "pre": end - (before[-1] + 1 if before else ms[first].begin()),
-            "rest": max((after[0] if after else stop) - end - comma, 0),
-        })
+        rows.append(
+            {
+                "kind": kind,
+                "word": word,
+                "comma": comma,
+                "at": end,
+                "length": length,
+                "pre": end - (before[-1] + 1 if before else ms[first].begin()),
+                "rest": max((after[0] if after else stop) - end - comma, 0),
+            }
+        )
 
     for i in body:
         if is_comma[i]:
@@ -236,8 +373,14 @@ def slots(sent: str, tok, mode) -> list[dict]:
         nxt = ms[i + 1] if i + 1 < len(ms) else None
         npos = _pos(nxt) if nxt is not None else ("",) * 6
         comma = i + 1 < len(ms) and is_comma[i + 1]
-        after_noun = ppos[0] in NOMINAL or (ppos[0] == "補助記号" and prev is not None and prev.surface() in CLOSE)
-        if opener_end is not None and m.end() == opener_end and (comma or npos[0] not in {"助詞", "助動詞", "接尾辞"}):
+        after_noun = ppos[0] in NOMINAL or (
+            ppos[0] == "補助記号" and prev is not None and prev.surface() in CLOSE
+        )
+        if (
+            opener_end is not None
+            and m.end() == opener_end
+            and (comma or npos[0] not in {"助詞", "助動詞", "接尾辞"})
+        ):
             add("opener", opener.group(), i)
         elif opener_end is not None and m.end() <= opener_end:
             continue  # inside the opening word: the が of ところが is no case particle
@@ -245,22 +388,39 @@ def slots(sent: str, tok, mode) -> list[dict]:
             add("opener", m.normalized_form(), i)
         elif pos[0] == "接続詞":
             add("conj", m.normalized_form(), i)
-        elif pos[0] == "助詞" and pos[1] == "係助詞" and surf == "は" and prev is not None:
-            compound = i >= 3 and prev.surface() == "て" and (ms[i - 3].surface(), ms[i - 2].dictionary_form()) in COMPOUND
+        elif (
+            pos[0] == "助詞"
+            and pos[1] == "係助詞"
+            and surf == "は"
+            and prev is not None
+        ):
+            compound = (
+                i >= 3
+                and prev.surface() == "て"
+                and (ms[i - 3].surface(), ms[i - 2].dictionary_form()) in COMPOUND
+            )
             if after_noun and prev.surface() in CLAUSE_HEADS:
                 add("clause", prev.surface() + "は", i)
             elif after_noun or (ppos[0] == "助詞" and ppos[1] == "準体助詞"):
                 add("topic", "は", i)
             elif ppos[0] == "助詞" and (ppos[1] == "格助詞" or compound):
                 head = ms[i - 2] if i >= 2 else None
-                framed = compound or (head is not None and (_pos(head)[0] in NOMINAL or head.surface() in CLOSE))
+                framed = compound or (
+                    head is not None
+                    and (_pos(head)[0] in NOMINAL or head.surface() in CLOSE)
+                )
                 if not framed or head.surface() in CLAUSE_HEADS | {"ため"}:
                     add("clause", prev.surface() + "は", i)  # 場合には、 するには、
                 else:
                     add("scene", prev.surface() + "は", i)
             elif comma:
                 add("other", "は", i)
-        elif pos[0] == "助詞" and pos[1] == "係助詞" and surf == "も" and ppos[0] in NOMINAL:
+        elif (
+            pos[0] == "助詞"
+            and pos[1] == "係助詞"
+            and surf == "も"
+            and ppos[0] in NOMINAL
+        ):
             add("topic", "も", i)
         elif pos[0] == "助詞" and pos[1] == "格助詞" and surf in CASE and after_noun:
             if nxt is not None and (surf, nxt.dictionary_form()) in COMPOUND:
@@ -269,9 +429,13 @@ def slots(sent: str, tok, mode) -> list[dict]:
                 continue  # では, には, とも: the place is after the second particle
             add("case", surf, i)
             rows[-1]["after_bracket"] = ppos[0] == "補助記号"
-            rows[-1]["adverbial"] = (surf == "に" and _adverbial(ms, i)) or (surf == "から" and prev.surface() in REASON_HEADS)
+            rows[-1]["adverbial"] = (surf == "に" and _adverbial(ms, i)) or (
+                surf == "から" and prev.surface() in REASON_HEADS
+            )
         elif comma:
-            if (pos[0] == "助詞" and pos[1] == "接続助詞") or (pos[0] in {"動詞", "形容詞", "助動詞"} and pos[5].startswith("連用形")):
+            if (pos[0] == "助詞" and pos[1] == "接続助詞") or (
+                pos[0] in {"動詞", "形容詞", "助動詞"} and pos[5].startswith("連用形")
+            ):
                 add("joint", surf, i)
             elif pos[0] in NOMINAL:
                 add("noun", surf, i)
@@ -284,7 +448,12 @@ def _adverbial(ms: list, i: int) -> bool:
     """True when the noun + に at ms[i] works as an adverb, a date or a clause's end: ために, 最後に, 2020年に, …を対象に."""
     prev = ms[i - 1]
     p = _pos(prev)
-    if p[2] in {"副詞可能", "助数詞可能"} or "形状詞" in p[2] or p[1] == "数詞" or (p[0] == "接尾辞" and p[1] != "名詞的"):
+    if (
+        p[2] in {"副詞可能", "助数詞可能"}
+        or "形状詞" in p[2]
+        or p[1] == "数詞"
+        or (p[0] == "接尾辞" and p[1] != "名詞的")
+    ):
         return True
     if prev.surface() in NI_HEADS:
         return True
@@ -313,9 +482,15 @@ def decide(rows: list[dict], kinds: tuple[str, ...]) -> list[dict]:
                 continue
             out.append(r)
         elif r["kind"] == "topic":
-            if r["rest"] < TOPIC_REST_CHARS or (r["rest"] < TOPIC_REST_LONG and r["pre"] < TOPIC_PRE_CHARS):
+            if r["rest"] < TOPIC_REST_CHARS or (
+                r["rest"] < TOPIC_REST_LONG and r["pre"] < TOPIC_PRE_CHARS
+            ):
                 out.append(r)
-        elif r["kind"] == "scene" and r["word"] != "とは" and r["rest"] < SCENE_REST_CHARS:
+        elif (
+            r["kind"] == "scene"
+            and r["word"] != "とは"
+            and r["rest"] < SCENE_REST_CHARS
+        ):
             out.append(r)  # とは、 opens a definition and stays
         elif r["kind"] == "conj" and r["word"] in MID_CONJUNCTIONS:
             out.append(r)
@@ -323,7 +498,11 @@ def decide(rows: list[dict], kinds: tuple[str, ...]) -> list[dict]:
 
 
 def _cut(sent: str, tok, mode) -> list[tuple[str, str]]:
-    return [(m.surface(), _pos(m)[0]) for m in tok.tokenize(sent, mode) if not (_pos(m)[1] == "読点" and m.surface() in COMMAS)]
+    return [
+        (m.surface(), _pos(m)[0])
+        for m in tok.tokenize(sent, mode)
+        if not (_pos(m)[1] == "読点" and m.surface() in COMMAS)
+    ]
 
 
 def _without(sent: str, ats: list[int]) -> str:
@@ -333,7 +512,12 @@ def _without(sent: str, ats: list[int]) -> str:
 
 def _same_cut(sent: str, ats: list[int], tok, mode) -> bool:
     """True when the words are cut the same way with the 読点 at `ats` gone, and no two kanji meet."""
-    if any(0 < at < len(sent) - 1 and KANJI.match(sent[at - 1]) and KANJI.match(sent[at + 1]) for at in ats):
+    if any(
+        0 < at < len(sent) - 1
+        and KANJI.match(sent[at - 1])
+        and KANJI.match(sent[at + 1])
+        for at in ats
+    ):
         return False
     return _cut(sent, tok, mode) == _cut(_without(sent, ats), tok, mode)
 
@@ -358,8 +542,14 @@ def plan(text: str, tok=None) -> tuple[list[dict], int, int]:
             rows = slots(sent, tok, mode)
             picks: list[dict] = []
             for kinds in ORDER:
-                picks = [r for r in decide(rows, kinds) if _same_cut(sent, [r["at"]], tok, mode)]
-                if len(picks) > 1 and not _same_cut(sent, [r["at"] for r in picks], tok, mode):
+                picks = [
+                    r
+                    for r in decide(rows, kinds)
+                    if _same_cut(sent, [r["at"]], tok, mode)
+                ]
+                if len(picks) > 1 and not _same_cut(
+                    sent, [r["at"] for r in picks], tok, mode
+                ):
                     picks = picks[:1]
                 if picks:
                     break
@@ -367,11 +557,22 @@ def plan(text: str, tok=None) -> tuple[list[dict], int, int]:
                 o = offs[a + r["at"]]
                 raw = "".join(text[k] for k in offs[a:b])
                 at = r["at"]
-                removed.append({
-                    "offset": o, "line": text.count("\n", 0, o) + 1, "kind": r["kind"], "word": r["word"],
-                    "excerpt": raw[max(0, at - 14):at] + "【" + raw[at] + "】" + raw[at + 1:at + 13],
-                    "reason": REASONS[r["kind"]].format(word=r["word"], rest=r["rest"], pre=r["pre"]),
-                })
+                removed.append(
+                    {
+                        "offset": o,
+                        "line": text.count("\n", 0, o) + 1,
+                        "kind": r["kind"],
+                        "word": r["word"],
+                        "excerpt": raw[max(0, at - 14) : at]
+                        + "【"
+                        + raw[at]
+                        + "】"
+                        + raw[at + 1 : at + 13],
+                        "reason": REASONS[r["kind"]].format(
+                            word=r["word"], rest=r["rest"], pre=r["pre"]
+                        ),
+                    }
+                )
     return removed, commas, length
 
 
@@ -407,21 +608,38 @@ def fix(text: str, tok=None) -> tuple[str, list[dict], int, int]:
     return text, done, commas or 0, length or 0
 
 
-def report(path: str, removed: list[dict], commas: int, length: int, fixed: bool) -> dict:
+def report(
+    path: str, removed: list[dict], commas: int, length: int, fixed: bool
+) -> dict:
     rate = round(commas * 1000 / length, 1) if length else 0.0
     left = length - len(removed)
     after = round((commas - len(removed)) * 1000 / left, 1) if left else 0.0
-    return {"file": path, "commas": commas, "per_1000": rate, "per_1000_after": after, "fixed": fixed,
-            "removed": [{k: r[k] for k in ("line", "kind", "word", "excerpt", "reason")} for r in removed]}
+    return {
+        "file": path,
+        "commas": commas,
+        "per_1000": rate,
+        "per_1000_after": after,
+        "fixed": fixed,
+        "removed": [
+            {k: r[k] for k in ("line", "kind", "word", "excerpt", "reason")}
+            for r in removed
+        ],
+    }
 
 
 def main() -> int:
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(encoding="utf-8")
-    ap = argparse.ArgumentParser(description="Take out the 読点 a business writer leaves out.")
+    ap = argparse.ArgumentParser(
+        description="Take out the 読点 a business writer leaves out."
+    )
     ap.add_argument("file")
-    ap.add_argument("--fix", action="store_true", help="edit the file; without it the file is only read")
+    ap.add_argument(
+        "--fix",
+        action="store_true",
+        help="edit the file; without it the file is only read",
+    )
     ap.add_argument("--json", action="store_true")
     args = ap.parse_args()
     path = Path(args.file)
@@ -444,9 +662,11 @@ def main() -> int:
         return 0
     verb = "took out" if args.fix else "would take out"
     lo, hi = BUSINESS_PER_1000
-    print(f"touten: {verb} {len(removed)} of {commas} 読点; {out['per_1000']} to 1,000 characters"
-          + (f", {out['per_1000_after']} after" if removed else "")
-          + f" (business documents {lo} to {hi}, ministries {MINISTRY_PER_1000})")
+    print(
+        f"touten: {verb} {len(removed)} of {commas} 読点; {out['per_1000']} to 1,000 characters"
+        + (f", {out['per_1000_after']} after" if removed else "")
+        + f" (business documents {lo} to {hi}, ministries {MINISTRY_PER_1000})"
+    )
     for r in out["removed"]:
         print(f"L{r['line']} {r['kind']} {r['excerpt']} — {r['reason']}")
     return 0

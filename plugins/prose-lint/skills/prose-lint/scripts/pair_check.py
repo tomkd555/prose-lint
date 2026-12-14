@@ -24,6 +24,7 @@ difference to rule on, and so does a year in 令和 against its Western year.
 
 Exit code 0 on any number of findings; 1 on an input error.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -35,14 +36,25 @@ from pathlib import Path
 
 FENCE = re.compile(r"^(```|~~~).*?^\1\s*$", re.MULTILINE | re.DOTALL)
 SKIP = re.compile(r"`[^`\n]*`|https?://\S+|\[E\d+(?:,\s*E\d+)*\]")
-NUMBER = re.compile(r"(?<![\dA-Za-z.,])(\d[\d,]*(?:\.\d+)?)[ \t]*(万|億|million\b|billion\b|thousand\b)?[ \t]*(%|％|パーセント|percent\b)?", re.IGNORECASE)
-SCALE = {"万": 10_000, "億": 100_000_000, "thousand": 1_000, "million": 1_000_000, "billion": 1_000_000_000}
+NUMBER = re.compile(
+    r"(?<![\dA-Za-z.,])(\d[\d,]*(?:\.\d+)?)[ \t]*(万|億|million\b|billion\b|thousand\b)?[ \t]*(%|％|パーセント|percent\b)?",
+    re.IGNORECASE,
+)
+SCALE = {
+    "万": 10_000,
+    "億": 100_000_000,
+    "thousand": 1_000,
+    "million": 1_000_000,
+    "billion": 1_000_000_000,
+}
 FULL_WIDTH = str.maketrans("０１２３４５６７８９，．", "0123456789,.")
 HIRAGANA = re.compile(r"[ぁ-ゟ]")
 KANA_KANJI = re.compile(r"[ぁ-ヿ㐀-鿿]")
 HEADING = re.compile(r"^(#{1,6}) +(.+)$", re.MULTILINE)
 SLIDE_TITLE = re.compile(r"Slide \d+$")  # the section title pptx_text.py writes
-QUOTED = re.compile(r'"[^"\n]*[A-Za-z]{2,} [A-Za-z]{2,}[^"\n]*"|「[^」\n]*[A-Za-z]{2,} [A-Za-z]{2,}[^」\n]*」')
+QUOTED = re.compile(
+    r'"[^"\n]*[A-Za-z]{2,} [A-Za-z]{2,}[^"\n]*"|「[^」\n]*[A-Za-z]{2,} [A-Za-z]{2,}[^」\n]*」'
+)
 
 
 def plain(text: str) -> str:
@@ -59,14 +71,20 @@ def sections(text: str) -> list[tuple[str, int, str]]:
             out.append([line[3:].strip(), no, []])
         else:
             out[-1][2].append(line)
-    return [(h, n, "\n".join(body)) for h, n, body in out if h or any(s.strip() for s in body)]
+    return [
+        (h, n, "\n".join(body))
+        for h, n, body in out
+        if h or any(s.strip() for s in body)
+    ]
 
 
 def numbers(text: str) -> Counter:
     """Return the numbers in text as a Counter of (value, is_percent)."""
     found = Counter()
     for m in NUMBER.finditer(text.translate(FULL_WIDTH)):
-        value = float(m.group(1).replace(",", "")) * SCALE.get((m.group(2) or "").lower(), 1)
+        value = float(m.group(1).replace(",", "")) * SCALE.get(
+            (m.group(2) or "").lower(), 1
+        )
         found[(round(value, 6), bool(m.group(3)))] += 1
     return found
 
@@ -81,14 +99,22 @@ def has_term(term: str, text: str) -> bool:
 def compare_section(source: tuple, target: tuple, glossary, to_ja: bool) -> list[dict]:
     """Compare one (heading, line, body) section of each side."""
     head, line, tgt = target
-    add = lambda kind, message: {"kind": kind, "section": head, "line": line, "message": message}
+    add = lambda kind, message: {
+        "kind": kind,
+        "section": head,
+        "line": line,
+        "message": message,
+    }
     whole_src, whole_tgt = f"{source[0]}\n{source[2]}", f"{head}\n{tgt}"
     a, b = numbers(whole_src), numbers(whole_tgt)
     label = lambda n: format(n[0], "f").rstrip("0").rstrip(".") + ("%" if n[1] else "")
     found = [add("number", f"{label(n)} is in the source only") for n in (a - b)]
     found += [add("number", f"{label(n)} is in the target only") for n in (b - a)]
-    found += [add("glossary", f"{s} is in the source and {t} is not in the target")
-              for s, t in glossary if has_term(s, whole_src) and not has_term(t, whole_tgt)]
+    found += [
+        add("glossary", f"{s} is in the source and {t} is not in the target")
+        for s, t in glossary
+        if has_term(s, whole_src) and not has_term(t, whole_tgt)
+    ]
     if to_ja:
         found += [add("leftover", m.group()) for m in QUOTED.finditer(tgt)]
     else:
@@ -107,9 +133,15 @@ def compare(source: str, target: str, glossary: list[tuple[str, str]]) -> list[d
         found += compare_section(*pair, glossary, to_ja)
     for m in HEADING.finditer(tgt):
         head = m.group(2).strip()
-        if to_ja != bool(KANA_KANJI.search(head)) and re.search("[A-Za-zぁ-ヿ㐀-鿿]", head) and not SLIDE_TITLE.match(head):
+        if (
+            to_ja != bool(KANA_KANJI.search(head))
+            and re.search("[A-Za-zぁ-ヿ㐀-鿿]", head)
+            and not SLIDE_TITLE.match(head)
+        ):
             line = tgt.count("\n", 0, m.start()) + 1
-            found.append({"kind": "heading", "section": head, "line": line, "message": head})
+            found.append(
+                {"kind": "heading", "section": head, "line": line, "message": head}
+            )
     return found
 
 
@@ -122,7 +154,11 @@ def main() -> int:
     try:
         source = args.source.read_text(encoding="utf-8")
         target = args.target.read_text(encoding="utf-8")
-        rows = args.glossary.read_text(encoding="utf-8-sig").splitlines() if args.glossary else []
+        rows = (
+            args.glossary.read_text(encoding="utf-8-sig").splitlines()
+            if args.glossary
+            else []
+        )
     except (OSError, UnicodeDecodeError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
@@ -133,6 +169,8 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    sys.stdout.reconfigure(encoding="utf-8")  # a cp932 or cp1252 console cannot print Japanese
+    sys.stdout.reconfigure(
+        encoding="utf-8"
+    )  # a cp932 or cp1252 console cannot print Japanese
     sys.stderr.reconfigure(encoding="utf-8")
     sys.exit(main())

@@ -22,6 +22,7 @@ The output is JSON on stdout with sorted keys and no timestamps, so two runs on 
 byte for byte. Keep the corpus, the manifest and the labels outside the repository: they can hold
 client text.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -56,26 +57,49 @@ def size(text: str, lang: str) -> int:
 
 
 def natural_japanese(path: Path) -> list[dict]:
-    args = ["uv", "run", "--quiet", str(NJ_LINT), "--genre", "business", "--reading-load", "--json", str(path)]
+    args = [
+        "uv",
+        "run",
+        "--quiet",
+        str(NJ_LINT),
+        "--genre",
+        "business",
+        "--reading-load",
+        "--json",
+        str(path),
+    ]
     try:
-        out = subprocess.run(args, capture_output=True, encoding="utf-8", timeout=180, check=False).stdout
+        out = subprocess.run(
+            args, capture_output=True, encoding="utf-8", timeout=180, check=False
+        ).stdout
         return json.loads(out).get("findings", []) if out.strip() else []
     except (OSError, ValueError, subprocess.SubprocessError):
         return []
 
 
-def layers(path: Path, text: str, lang: str, tables: dict[str, list[dict]]) -> list[tuple[str, int]]:
+def layers(
+    path: Path, text: str, lang: str, tables: dict[str, list[dict]]
+) -> list[tuple[str, int]]:
     """Return (rule key, line) for every hit on one document."""
-    hits = [(f'textlint/{m.get("ruleId")}', m.get("line", 0)) for m in lint.textlint(path, lang)]
+    hits = [
+        (f"textlint/{m.get('ruleId')}", m.get("line", 0))
+        for m in lint.textlint(path, lang)
+    ]
     kinds = ("general",) if lang == "en" else tuple(tables)
     for kind in kinds:
-        hits += [(f'register/{kind}/{h["matched"].lower()}', h["line"]) for h in register.find_hits(text, tables[kind])]
+        hits += [
+            (f"register/{kind}/{h['matched'].lower()}", h["line"])
+            for h in register.find_hits(text, tables[kind])
+        ]
     if lang == "en":
-        return hits + [(f'vale/{v["ruleId"]}', v["line"]) for v in lint.vale(path)]
-    hits += [(f'natural-japanese/{f.get("category")}', f.get("line", 0) or 0) for f in natural_japanese(path)]
+        return hits + [(f"vale/{v['ruleId']}", v["line"]) for v in lint.vale(path)]
+    hits += [
+        (f"natural-japanese/{f.get('category')}", f.get("line", 0) or 0)
+        for f in natural_japanese(path)
+    ]
     with TOKENIZER:
         found = koyobun.run(text)[0]
-    return hits + [(f'koyobun/{f["check"]}', f["line"]) for f in found]
+    return hits + [(f"koyobun/{f['check']}", f["line"]) for f in found]
 
 
 def key(path: str) -> str:
@@ -85,7 +109,11 @@ def key(path: str) -> str:
 def read_jsonl(path: Path | None) -> list[dict]:
     if path is None:
         return []
-    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+    return [
+        json.loads(line)
+        for line in path.read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ]
 
 
 def detected(label: dict, findings: list[dict]) -> bool:
@@ -99,7 +127,9 @@ def detected(label: dict, findings: list[dict]) -> bool:
     return False
 
 
-def recall(labels: list[dict], lines: dict[str, set[int]], findings: list[dict]) -> dict:
+def recall(
+    labels: list[dict], lines: dict[str, set[int]], findings: list[dict]
+) -> dict:
     out: dict = defaultdict(lambda: {"labels": 0, "layer_hit": 0, "detected": 0})
     for label in labels:
         row = out[label["class"]]
@@ -120,8 +150,12 @@ def main() -> int:
         print(f"error: not on PATH: {', '.join(missing)}", file=sys.stderr)
         return 1
     docs = json.loads(args.manifest.read_text(encoding="utf-8"))["docs"]
-    tables = {kind: register.load_entries(register.read_register(register.default_register(kind)))
-              for kind in register.REGISTERS}
+    tables = {
+        kind: register.load_entries(
+            register.read_register(register.default_register(kind))
+        )
+        for kind in register.REGISTERS
+    }
 
     def measure(doc: dict) -> tuple[dict, int, list[tuple[str, int]]]:
         path, lang = Path(doc["path"]), "en" if doc["group"].startswith("en-") else "ja"
@@ -140,15 +174,29 @@ def main() -> int:
                 lines[key(doc["path"])].add(line)
 
     per_k = lambda hits, group: round(hits * 1000 / max(sizes[group], 1), 3)
-    print(json.dumps({
-        "groups": {g: {"docs": documents[g], "size": sizes[g]} for g in sizes},
-        "rules": {r: {g: {"hits": c[g], "per_1000": per_k(c[g], g)} for g in c} for r, c in rules.items()},
-        "recall": recall(read_jsonl(args.labels), lines, read_jsonl(args.findings)),
-    }, ensure_ascii=False, indent=1, sort_keys=True))
+    print(
+        json.dumps(
+            {
+                "groups": {g: {"docs": documents[g], "size": sizes[g]} for g in sizes},
+                "rules": {
+                    r: {g: {"hits": c[g], "per_1000": per_k(c[g], g)} for g in c}
+                    for r, c in rules.items()
+                },
+                "recall": recall(
+                    read_jsonl(args.labels), lines, read_jsonl(args.findings)
+                ),
+            },
+            ensure_ascii=False,
+            indent=1,
+            sort_keys=True,
+        )
+    )
     return 0
 
 
 if __name__ == "__main__":
-    sys.stdout.reconfigure(encoding="utf-8")  # a cp932 or cp1252 console cannot print Japanese
+    sys.stdout.reconfigure(
+        encoding="utf-8"
+    )  # a cp932 or cp1252 console cannot print Japanese
     sys.stderr.reconfigure(encoding="utf-8")
     sys.exit(main())

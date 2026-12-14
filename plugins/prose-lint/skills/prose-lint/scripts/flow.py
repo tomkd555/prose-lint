@@ -105,7 +105,9 @@ RUN = 3  # sentences in a row that make a run
 ITEM_SENTENCE_CHARS = 60  # a one-sentence list item this long is read as prose
 LONG_CHARS = 100  # a sentence this long carries a ground and its claim, or a concession and a verdict
 SHORT_CHARS = 30  # a sentence under this is one clause
-TOPIC_CLAUSE_MORPHEMES = 14  # how far into a sentence with no 読点 its opening clause is read
+TOPIC_CLAUSE_MORPHEMES = (
+    14  # how far into a sentence with no 読点 its opening clause is read
+)
 LIST_ITEM_RE = re.compile(r"^(\s*)(?:[-*+]|\d+[.)])\s+(?:\*\*[^*]+\*\*[:：]?\s*)?")
 # Below these, a document is too short to call flat, and its figures say little.
 FLAT_MIN_SENTENCES = 12
@@ -113,33 +115,106 @@ FLAT_LONE_PCT = 40.0
 FLAT_JOINTS = 0.6
 ENDINGS = (
     ("question", r"(?:か|かな|だろうか|でしょうか|のか)$|[？?]$"),
-    ("explain", r"(?<!も)(?:の|ん)(?:だ|です|である|でした|だった|であった|であろう)$|(?:ため|から|わけ|ゆえ)(?:だ|です|である|でした|だった|であった)$"),
-    ("judge", r"(?:だろう|でしょう|であろう|かもしれない|かもしれません|かも知れない|はず(?:だ|です|である)"
-              r"|と(?:考え|思わ|み|見|推定さ|推測さ|予想さ|期待さ|解釈さ)られ(?:る|ます|た|ました|ている|ています)"
-              r"|と(?:考える|考えます|考えている|考えています|思う|思います|みる|推定する|推測する)"
-              r"|と(?:いえる|言える|いえます|言えます|いえよう|言えよう|解釈できる|判断できる)"
-              r"|(?:よう|そう|みたい)(?:だ|です|である)|らしい|らしいです"
-              r"|(?:可能性|おそれ|恐れ|見込み|余地)(?:が|も|は)(?:ある|あります|高い|低い|否定できない|残る|残ります)"
-              r"|見込み(?:だ|です|である)|(?:と|が)(?:示唆|推察)され(?:る|ます|ている))$"),
-    ("stance", r"(?:べき(?:だ|です|である|だろう|でしょう)|たい|たいです|たいと(?:考え|思い)(?:る|ます|ています)"
-               r"|(?:と|ば|ほうが|方が)(?:よい|良い|いい)(?:です|だろう|でしょう)?|てほしい|て欲しい|てください|て下さい"
-               r"|ましょう|(?:よ|こ|そ|ろ|と|も|お|ぼ|の)う|必要(?:が|は)(?:ある|あります)|必要(?:だ|です|である)"
-               r"|なければな(?:らない|りません)|なくてはな(?:らない|りません)|てはな(?:らない|りません)"
-               r"|欠かせない|欠かせません|願(?:う|います|いします|いいたします)|お勧めします|勧める|望ましい|望ましいです|望まれる)$"),
-    ("negative", r"(?:ない|ません|ぬ|ず)(?:です|でした|だろう|でしょう)?$|(?:なかった|ませんでした)$"),
+    (
+        "explain",
+        r"(?<!も)(?:の|ん)(?:だ|です|である|でした|だった|であった|であろう)$|(?:ため|から|わけ|ゆえ)(?:だ|です|である|でした|だった|であった)$",
+    ),
+    (
+        "judge",
+        r"(?:だろう|でしょう|であろう|かもしれない|かもしれません|かも知れない|はず(?:だ|です|である)"
+        r"|と(?:考え|思わ|み|見|推定さ|推測さ|予想さ|期待さ|解釈さ)られ(?:る|ます|た|ました|ている|ています)"
+        r"|と(?:考える|考えます|考えている|考えています|思う|思います|みる|推定する|推測する)"
+        r"|と(?:いえる|言える|いえます|言えます|いえよう|言えよう|解釈できる|判断できる)"
+        r"|(?:よう|そう|みたい)(?:だ|です|である)|らしい|らしいです"
+        r"|(?:可能性|おそれ|恐れ|見込み|余地)(?:が|も|は)(?:ある|あります|高い|低い|否定できない|残る|残ります)"
+        r"|見込み(?:だ|です|である)|(?:と|が)(?:示唆|推察)され(?:る|ます|ている))$",
+    ),
+    (
+        "stance",
+        r"(?:べき(?:だ|です|である|だろう|でしょう)|たい|たいです|たいと(?:考え|思い)(?:る|ます|ています)"
+        r"|(?:と|ば|ほうが|方が)(?:よい|良い|いい)(?:です|だろう|でしょう)?|てほしい|て欲しい|てください|て下さい"
+        r"|ましょう|(?:よ|こ|そ|ろ|と|も|お|ぼ|の)う|必要(?:が|は)(?:ある|あります)|必要(?:だ|です|である)"
+        r"|なければな(?:らない|りません)|なくてはな(?:らない|りません)|てはな(?:らない|りません)"
+        r"|欠かせない|欠かせません|願(?:う|います|いします|いいたします)|お勧めします|勧める|望ましい|望ましいです|望まれる)$",
+    ),
+    (
+        "negative",
+        r"(?:ない|ません|ぬ|ず)(?:です|でした|だろう|でしょう)?$|(?:なかった|ませんでした)$",
+    ),
 )
 ENDINGS = tuple((name, re.compile(pattern)) for name, pattern in ENDINGS)
 # Words that open a sentence by joining it to the one before. A 接続詞 by part of speech counts too.
 OPENERS = (
-    "しかし", "だが", "ただ", "ただし", "もっとも", "とはいえ", "それでも", "一方", "他方", "反対に", "逆に", "むしろ",
-    "そのため", "このため", "したがって", "よって", "そこで", "それゆえ", "ゆえに", "だから", "ですから", "なので", "その結果",
-    "また", "さらに", "加えて", "なお", "しかも", "そして", "次に", "まず", "最後に", "続いて", "併せて", "あわせて", "同様に",
-    "つまり", "すなわち", "要するに", "言い換えると", "例えば", "たとえば", "具体的には", "特に", "とりわけ", "実際", "実は",
-    "なぜなら", "というのも", "では", "それでは", "さて", "ところで", "ちなみに", "このように", "こうして", "以上", "いずれにせよ",
+    "しかし",
+    "だが",
+    "ただ",
+    "ただし",
+    "もっとも",
+    "とはいえ",
+    "それでも",
+    "一方",
+    "他方",
+    "反対に",
+    "逆に",
+    "むしろ",
+    "そのため",
+    "このため",
+    "したがって",
+    "よって",
+    "そこで",
+    "それゆえ",
+    "ゆえに",
+    "だから",
+    "ですから",
+    "なので",
+    "その結果",
+    "また",
+    "さらに",
+    "加えて",
+    "なお",
+    "しかも",
+    "そして",
+    "次に",
+    "まず",
+    "最後に",
+    "続いて",
+    "併せて",
+    "あわせて",
+    "同様に",
+    "つまり",
+    "すなわち",
+    "要するに",
+    "言い換えると",
+    "例えば",
+    "たとえば",
+    "具体的には",
+    "特に",
+    "とりわけ",
+    "実際",
+    "実は",
+    "なぜなら",
+    "というのも",
+    "では",
+    "それでは",
+    "さて",
+    "ところで",
+    "ちなみに",
+    "このように",
+    "こうして",
+    "以上",
+    "いずれにせよ",
 )
-DEMONSTRATIVES = re.compile(r"(?<![一-鿿ぁ-ゖァ-ヺ])(?:この|その|これ|それ|こう|そう|ここ|そこ|こちら|そちら|当該|同[様社氏年月日])")
-OPENER_RE = re.compile(r"^(?:" + "|".join(sorted(OPENERS, key=len, reverse=True)) + r")(?=[、，,はもにでがを]|$|[一-鿿ぁ-ゖァ-ヺ])")
-DEMO_OPEN_RE = re.compile(r"^(?:この|その|これ|それ|こう|そう|ここ|そこ|こちら|そちら|当該|同[様社氏年月日])")
+DEMONSTRATIVES = re.compile(
+    r"(?<![一-鿿ぁ-ゖァ-ヺ])(?:この|その|これ|それ|こう|そう|ここ|そこ|こちら|そちら|当該|同[様社氏年月日])"
+)
+OPENER_RE = re.compile(
+    r"^(?:"
+    + "|".join(sorted(OPENERS, key=len, reverse=True))
+    + r")(?=[、，,はもにでがを]|$|[一-鿿ぁ-ゖァ-ヺ])"
+)
+DEMO_OPEN_RE = re.compile(
+    r"^(?:この|その|これ|それ|こう|そう|ここ|そこ|こちら|そちら|当該|同[様社氏年月日])"
+)
 NEGATORS = {"ない", "ぬ", "ず", "ん"}
 
 
@@ -160,20 +235,30 @@ def ending_of(text: str, tok, mode) -> tuple[str, str]:
     last = ms[-1]
     if question:
         return "question", form
-    if _pos(last)[0] in {"名詞", "代名詞", "接尾辞"} and re.search(r"[一-鿿々ぁ-ゖァ-ヺA-Za-z0-9]", last.surface()):
+    if _pos(last)[0] in {"名詞", "代名詞", "接尾辞"} and re.search(
+        r"[一-鿿々ぁ-ゖァ-ヺA-Za-z0-9]", last.surface()
+    ):
         # 見込み。 and 必要。 are 体言止め; 見込みだ is caught by the classes below.
         return "nominal", form
     for name, pattern in ENDINGS:
         if pattern.search(core):
-            if name == "stance" and re.search(r"(?:よ|こ|そ|ろ|と|も|お|ぼ|の)う$", core):
+            if name == "stance" and re.search(
+                r"(?:よ|こ|そ|ろ|と|も|お|ぼ|の)う$", core
+            ):
                 # 意志の う (しよう, 考えよう): a verb's 意志推量形. だろう and でしょう were caught as judge.
-                if not (_pos(last)[0] == "助動詞" and last.dictionary_form() in {"う", "よう"}) and not _pos(last)[5].startswith("意志推量形"):
+                if not (
+                    _pos(last)[0] == "助動詞"
+                    and last.dictionary_form() in {"う", "よう"}
+                ) and not _pos(last)[5].startswith("意志推量形"):
                     continue
-            if name == "question" and not (_pos(last)[0] == "助詞" and _pos(last)[1] in {"終助詞", "副助詞"}):
+            if name == "question" and not (
+                _pos(last)[0] == "助詞" and _pos(last)[1] in {"終助詞", "副助詞"}
+            ):
                 continue
             if name == "negative" and not any(
                 # 少ない and 危ない end in ない and deny nothing.
-                (_pos(m)[0] == "助動詞" and m.dictionary_form() in NEGATORS) or (_pos(m)[0] == "形容詞" and m.dictionary_form() == "ない")
+                (_pos(m)[0] == "助動詞" and m.dictionary_form() in NEGATORS)
+                or (_pos(m)[0] == "形容詞" and m.dictionary_form() == "ない")
                 for m in ms[-4:]
             ):
                 continue
@@ -194,7 +279,12 @@ def opens_on_topic(ms: list) -> bool:
         if pos[0] not in {"補助記号", "空白"}:
             head.append(m)
     for i, m in enumerate(head):
-        if i and m.surface() == "は" and _pos(m)[0] == "助詞" and _pos(m)[1] == "係助詞":
+        if (
+            i
+            and m.surface() == "は"
+            and _pos(m)[0] == "助詞"
+            and _pos(m)[1] == "係助詞"
+        ):
             return _pos(head[i - 1])[0] != "助詞"
     return False
 
@@ -206,7 +296,9 @@ def joints_of(ms: list) -> int:
         pos = _pos(m)
         before_comma = i + 1 < len(ms) and _pos(ms[i + 1])[1] == "読点"
         is_joint = (pos[0] == "助詞" and pos[1] == "接続助詞") or (
-            pos[0] in {"動詞", "形容詞", "助動詞"} and pos[5].startswith("連用形") and before_comma
+            pos[0] in {"動詞", "形容詞", "助動詞"}
+            and pos[5].startswith("連用形")
+            and before_comma
         )
         if is_joint and not koyobun._compound_particle(ms, i):
             n += 1
@@ -225,9 +317,15 @@ def read_sentences(text: str) -> list[dict]:
         if koyobun.FENCE_RE.match(row):
             fence = not fence
         m = None if fence else LIST_ITEM_RE.match(row)
-        ends = 0 if not m else len(re.findall(r"[。！？]", row[m.end():]))
-        if m and (ends >= 2 or (ends == 1 and len(re.sub(r"\s", "", row[m.end():])) >= ITEM_SENTENCE_CHARS)):
-            rows[i] = row[m.end():]
+        ends = 0 if not m else len(re.findall(r"[。！？]", row[m.end() :]))
+        if m and (
+            ends >= 2
+            or (
+                ends == 1
+                and len(re.sub(r"\s", "", row[m.end() :])) >= ITEM_SENTENCE_CHARS
+            )
+        ):
+            rows[i] = row[m.end() :]
             items.add(i + 1)
     body_text = "\n".join(rows)
     masked = mask_markdown_structure(body_text)
@@ -252,16 +350,29 @@ def read_sentences(text: str) -> list[dict]:
         cls, form = ending_of(sent, tok, SplitMode.C)
         head = sent.lstrip("「『（(　 ")
         first = next((m for m in ms if _pos(m)[0] not in {"補助記号", "空白"}), None)
-        connective = bool(OPENER_RE.match(head)) or (first is not None and _pos(first)[0] == "接続詞")
+        connective = bool(OPENER_RE.match(head)) or (
+            first is not None and _pos(first)[0] == "接続詞"
+        )
         demo_open = bool(DEMO_OPEN_RE.match(head))
         joints = joints_of(ms)
-        out.append({
-            "line": no, "para": para_of.get(no, 0), "text": raw, "chars": len(re.sub(r"\s", "", sent)),
-            "ending": cls, "form": form, "opener": connective or demo_open, "connective": connective,
-            "joints": joints, "lone": not (connective or demo_open or joints or DEMONSTRATIVES.search(sent)),
-            "topic": not (connective or demo_open) and opens_on_topic(ms),
-            "paren": bool(re.search(r"[（(]", sent)),
-        })
+        out.append(
+            {
+                "line": no,
+                "para": para_of.get(no, 0),
+                "text": raw,
+                "chars": len(re.sub(r"\s", "", sent)),
+                "ending": cls,
+                "form": form,
+                "opener": connective or demo_open,
+                "connective": connective,
+                "joints": joints,
+                "lone": not (
+                    connective or demo_open or joints or DEMONSTRATIVES.search(sent)
+                ),
+                "topic": not (connective or demo_open) and opens_on_topic(ms),
+                "paren": bool(re.search(r"[（(]", sent)),
+            }
+        )
     return out
 
 
@@ -271,7 +382,18 @@ def profile(sents: list[dict]) -> dict:
         return {"sentences": 0}
     lengths = [s["chars"] for s in sents]
     mean = statistics.fmean(lengths)
-    classes = {c: sum(1 for s in sents if s["ending"] == c) for c in ("plain", "explain", "judge", "stance", "negative", "question", "nominal")}
+    classes = {
+        c: sum(1 for s in sents if s["ending"] == c)
+        for c in (
+            "plain",
+            "explain",
+            "judge",
+            "stance",
+            "negative",
+            "question",
+            "nominal",
+        )
+    }
     longest, run, prev = 0, 0, None
     for s in sents:
         key = (s["para"], s["form"], s["ending"])
@@ -294,7 +416,8 @@ def profile(sents: list[dict]) -> dict:
         "joints_per_sentence": round(sum(s["joints"] for s in sents) / n, 2),
         "lone_pct": pct(sum(s["lone"] for s in sents)),
         "longest_form_run": longest,
-        "flat": n >= FLAT_MIN_SENTENCES and pct(sum(s["lone"] for s in sents)) >= FLAT_LONE_PCT
+        "flat": n >= FLAT_MIN_SENTENCES
+        and pct(sum(s["lone"] for s in sents)) >= FLAT_LONE_PCT
         and sum(s["joints"] for s in sents) / n <= FLAT_JOINTS,
     }
 
@@ -311,11 +434,16 @@ def runs(sents: list[dict]) -> list[dict]:
                 group.append(s)
                 continue
             if len(group) >= RUN:
-                out.append({
-                    "check": kind, "line": group[0]["line"], "to_line": group[-1]["line"], "count": len(group),
-                    "form": group[0]["form"] if kind == "ending_run" else "",
-                    "excerpt": " / ".join(g["text"][-12:] for g in group[:4]),
-                })
+                out.append(
+                    {
+                        "check": kind,
+                        "line": group[0]["line"],
+                        "to_line": group[-1]["line"],
+                        "count": len(group),
+                        "form": group[0]["form"] if kind == "ending_run" else "",
+                        "excerpt": " / ".join(g["text"][-12:] for g in group[:4]),
+                    }
+                )
             group = [s] if (s is not None and k is not None) else []
 
     collect("ending_run", lambda s: (s["para"], s["form"], s["ending"]))
@@ -343,19 +471,32 @@ def compare(before: dict, after: dict) -> list[dict]:
     for key, label, sign, least in MOVES:
         b, a = before.get(key, 0), after.get(key, 0)
         if key == "sentences":
-            flatter = b > 0 and a >= b * 1.15  # sentences cut apart: over 15 % more of them
+            flatter = (
+                b > 0 and a >= b * 1.15
+            )  # sentences cut apart: over 15 % more of them
         elif key == "mean_chars":
             flatter = b > 0 and a <= b * 0.85
         else:
             flatter = (a - b) * sign >= least
-        rows.append({"key": key, "label": label, "before": b, "after": a, "flatter": bool(flatter)})
+        rows.append(
+            {
+                "key": key,
+                "label": label,
+                "before": b,
+                "after": a,
+                "flatter": bool(flatter),
+            }
+        )
     return rows
 
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("file")
-    ap.add_argument("--before", help="the text as it was before the rewrite; prints both profiles and how they moved")
+    ap.add_argument(
+        "--before",
+        help="the text as it was before the rewrite; prints both profiles and how they moved",
+    )
     ap.add_argument("--json", action="store_true")
     args = ap.parse_args()
     text, err = read_source_file(Path(args.file))
@@ -379,33 +520,47 @@ def main() -> int:
         print("no body sentence to profile")
         return 0
     if args.before:
-        print(f'{"":40}{"before":>9}{"after":>9}')
+        print(f"{'':40}{'before':>9}{'after':>9}")
         for row in result["moves"]:
-            print(f'{row["label"]:40}{row["before"]:>9}{row["after"]:>9}{"  flatter" if row["flatter"] else ""}')
-        print(f'{"sentences opening on a topic %":40}{result["before"].get("topic_open_pct", 0):>9}{p["topic_open_pct"]:>9}')
-        print(f'{"sentences with a parenthesis %":40}{result["before"].get("paren_pct", 0):>9}{p["paren_pct"]:>9}')
+            print(
+                f"{row['label']:40}{row['before']:>9}{row['after']:>9}{'  flatter' if row['flatter'] else ''}"
+            )
+        print(
+            f"{'sentences opening on a topic %':40}{result['before'].get('topic_open_pct', 0):>9}{p['topic_open_pct']:>9}"
+        )
+        print(
+            f"{'sentences with a parenthesis %':40}{result['before'].get('paren_pct', 0):>9}{p['paren_pct']:>9}"
+        )
         b, a = result["before"].get("ending_pct", {}), p["ending_pct"]
         for c in a:
-            print(f'{"  " + c + " %":40}{b.get(c, 0):>9}{a[c]:>9}')
+            print(f"{'  ' + c + ' %':40}{b.get(c, 0):>9}{a[c]:>9}")
         marked = sum(row["flatter"] for row in result["moves"])
         print(f"{marked} of {len(MOVES)} figures moved flatter")
     else:
         for key, label, _, _ in MOVES:
             print(f"{label:40}{p[key]:>9}")
-        print(f'{"sentences opening on a topic %":40}{p["topic_open_pct"]:>9}')
-        print(f'{"sentences with a parenthesis %":40}{p["paren_pct"]:>9}')
+        print(f"{'sentences opening on a topic %':40}{p['topic_open_pct']:>9}")
+        print(f"{'sentences with a parenthesis %':40}{p['paren_pct']:>9}")
         for c, v in p["ending_pct"].items():
-            print(f'{"  " + c + " %":40}{v:>9}')
+            print(f"{'  ' + c + ' %':40}{v:>9}")
     if p["flat"]:
-        print(f'flat: {p["lone_pct"]} % of the sentences are lone and a sentence holds {p["joints_per_sentence"]} joints '
-              f"(the line is {FLAT_LONE_PCT:g} % and {FLAT_JOINTS:g})")
+        print(
+            f"flat: {p['lone_pct']} % of the sentences are lone and a sentence holds {p['joints_per_sentence']} joints "
+            f"(the line is {FLAT_LONE_PCT:g} % and {FLAT_JOINTS:g})"
+        )
     for f in result["runs"]:
-        what = f'{f["count"]} sentences end in 「{f["form"]}」' if f["check"] == "ending_run" else f'{f["count"]} lone sentences'
-        print(f'L{f["line"]}-L{f["to_line"]} [{f["check"]}] {what}: {f["excerpt"]}')
+        what = (
+            f"{f['count']} sentences end in 「{f['form']}」"
+            if f["check"] == "ending_run"
+            else f"{f['count']} lone sentences"
+        )
+        print(f"L{f['line']}-L{f['to_line']} [{f['check']}] {what}: {f['excerpt']}")
     return 0
 
 
 if __name__ == "__main__":
-    sys.stdout.reconfigure(encoding="utf-8")  # a cp932 or cp1252 console cannot print Japanese
+    sys.stdout.reconfigure(
+        encoding="utf-8"
+    )  # a cp932 or cp1252 console cannot print Japanese
     sys.stderr.reconfigure(encoding="utf-8")
     sys.exit(main())
