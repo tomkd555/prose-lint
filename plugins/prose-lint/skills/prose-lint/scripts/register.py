@@ -61,17 +61,15 @@ Exit code 0 on any number of hits; 1 on an input error.
 from __future__ import annotations
 
 import argparse
-import csv
-import html
-import io
 import json
 import os
 import sys
 from pathlib import Path
 
 import regex
+from register_entries import SEP, build_entries, csv_rows, table_rows
+from register_markup import BREAK, QUOTE, SKIP_TAGS, clean
 
-SEP = "\x1f"  # stands in for an escaped pipe while the row is split
 ASSETS = Path(__file__).resolve().parent.parent / "assets"
 # (environment variable, file in the home directory, sample in assets/)
 REGISTERS = {
@@ -107,108 +105,15 @@ def read_register(path: Path) -> str:
         return data.decode("cp932")
 
 
-def ascii_width(text: str) -> str:
-    """Turn full-width Latin letters, digits and symbols into ASCII, one character for one."""
-    return regex.sub(r"[！-～]", lambda m: chr(ord(m.group()) - 0xFEE0), text)
-
-
-def word_pattern(cell: str) -> str:
-    """Return the regex of a plain-word cell: words split by 、, matched literally, any case.
-
-    The words go through ascii_width, as the text they are matched against does.
-    """
-    alts = []
-    for word in (
-        ascii_width(w.strip().replace("\\、", "、"))
-        for w in regex.split(r"(?<!\\)、", cell)
-    ):
-        if not word:
-            continue
-        alt = regex.escape(word)
-        if regex.match(r"[A-Za-z]", word[0]):
-            alt = "(?<![A-Za-z])" + alt
-        if regex.match(r"[A-Za-z]", word[-1]):
-            alt += "(?![A-Za-z])"
-        alts.append(alt)
-    return "(?i:" + "|".join(alts) + ")" if alts else ""
-
-
 def load_entries(text: str) -> list[dict]:
     text = text.lstrip("﻿")
-    rows = []
-    words = False  # a CSV headed Except holds plain words
     if text.startswith(
         ("Pattern,", '"Pattern"')
     ):  # the CSV form, told apart by its header line
-        reader = csv.DictReader(io.StringIO(text))
-        words = "Except" in (reader.fieldnames or [])
-        for r in reader:
-            rows.append(
-                (
-                    [
-                        (r.get(k) or "").strip()
-                        for k in ("Pattern", "Instead", "Except" if words else "Why")
-                    ],
-                    "",
-                )
-            )
+        rows, words = csv_rows(text)
     else:
-        group = ""  # the latest `## ` heading names the group of the rows under it
-        for line in text.splitlines():
-            t = line.strip()
-            if t.startswith("## "):
-                group = t[3:].strip()
-            if not t.startswith("|"):
-                continue
-            cells = [
-                c.strip().replace(SEP, "|")
-                for c in t.replace("\\|", SEP).strip("|").split("|")
-            ]
-            if len(cells) >= 3:
-                rows.append((cells, group))
-    entries = []
-    for cells, group in rows:
-        if (
-            not cells[0]
-            or cells[0] == "Pattern"
-            or regex.fullmatch(r":?-{3,}:?", cells[0])
-        ):
-            continue
-        why, flags = cells[2], []
-        if words:
-            while m := regex.match(r"\s*(chat|quote|solo)(?:\s+|$)", why):
-                flags.append(m.group(1))
-                why = why[m.end() :]
-            why = f"exception: {why.strip()}" if why.strip() else ""
-        source = (
-            word_pattern(cells[0])
-            if words
-            else regex.sub(r"\\([pP])\{Is", r"\\\1{In", cells[0])
-        )
-        if not source:
-            continue
-        if "solo" in flags:
-            source = f"(?<![\\p{{Han}}\\p{{Katakana}}ー]){source}(?![\\p{{Han}}\\p{{Katakana}}ー])"
-        try:
-            rx = regex.compile(source)
-        except regex.error as exc:
-            print(
-                f"warning: row skipped, pattern does not compile ({exc}): {cells[0]}",
-                file=sys.stderr,
-            )
-            continue
-        entries.append(
-            {
-                "pattern": cells[0],
-                "regex": rx,
-                "instead": cells[1],
-                "why": why,
-                "group": group,
-                "flags": flags,
-                "words": words,
-            }
-        )
-    return entries
+        rows, words = table_rows(text), False
+    return build_entries(rows, words)
 
 
 LIST_ITEM = regex.compile(r"\s*(?:[-*+]|\d+[.)])\s")
@@ -233,42 +138,6 @@ def paragraphs(content: str):
             buf += " "
         starts.append((len(buf), no))
         buf += line.strip() if buf else line
-
-
-BLOCK_TAGS = (
-    "p|div|li|td|th|tr|h[1-6]|hr|section|article|header|footer|nav|aside|table|thead|tbody|tfoot|"
-    "ul|ol|dl|dt|dd|blockquote|figure|figcaption|caption|title|main|details|summary"
-)
-SKIP_TAGS = "script|style|pre"
-# Inline elements a Markdown file may carry; a < before any other word is text, as in a<b.
-INLINE_TAGS = (
-    "a|abbr|b|br|cite|code|del|em|i|img|ins|kbd|mark|q|rp|rt|ruby|s|small|span|strong|sub|sup|u|wbr|"
-    + BLOCK_TAGS
-)
-BREAK = "\x1e"  # marks the end of a unit inside one line
-QUOTE = regex.compile('「[^」\n]*」|“[^”\n]*”|"[^"\n]*"')
-
-
-def clean(line: str, normalize: bool, fmt: str = "md") -> str:
-    """Remove tags from a line and turn block tags into unit breaks.
-
-    With normalize, also remove Markdown emphasis and links, and apply ascii_width.
-    """
-    if "<" in line:
-        line = regex.sub(r"(?is)<(rt|rp)\b[^>]*>.*?</\1\s*>", "", line)
-        line = regex.sub(rf"(?i)</?(?:{BLOCK_TAGS})\b[^>]*>", BREAK, line)
-        tag = (
-            r"</?[A-Za-z][^<>]*>"
-            if fmt == "html"
-            else rf"(?i)</?(?:{INLINE_TAGS})\b[^<>]*>"
-        )
-        line = regex.sub(tag, "", line)
-    if normalize:
-        line = regex.sub(r"!?\[([^\]]*)\]\([^)]*\)", r"\1", line)
-        line = regex.sub(r"\*\*|__|~~|`", "", line)
-    if "&" in line:
-        line = html.unescape(line)
-    return ascii_width(line) if normalize else line
 
 
 def units(content: str, fmt: str = "md", normalize: bool = False):
@@ -434,6 +303,35 @@ def on_boundary(ms, start: int, end: int, word: str) -> bool:
     return pos in ("動詞", "形容詞") and own_verb(inside, end, word)
 
 
+def unit_hits(text: str, starts: list, es: list[dict], quoted: set) -> list[dict]:
+    """Return the hits of the entries `es` in one unit of text."""
+    hits = []
+    spans = [m.span() for m in QUOTE.finditer(text)]
+    ms = None  # read once, for the first Japanese plain-word match in this unit
+    for e in es:
+        for m in e["regex"].finditer(text):
+            if e.get("words") and JAPANESE.search(m.group()):
+                ms = morphemes(text) if ms is None else ms
+                if ms and not on_boundary(ms, m.start(), m.end(), m.group()):
+                    continue
+            line = next(no for off, no in reversed(starts) if off <= m.start())
+            if "quote" in e.get("flags", ()) and (
+                line in quoted or any(a < m.start() and m.end() < b for a, b in spans)
+            ):
+                continue
+            hits.append(
+                {
+                    "line": line,
+                    "matched": m.group(),
+                    "instead": e["instead"],
+                    "why": e["why"],
+                    "group": e["group"],
+                    "flags": e.get("flags", []),
+                }
+            )
+    return hits
+
+
 def find_hits(content: str, entries: list[dict], fmt: str = "md") -> list[dict]:
     """Match the entries; fmt is "md" (Markdown and plain text) or "html"."""
     passes = []
@@ -453,30 +351,7 @@ def find_hits(content: str, entries: list[dict], fmt: str = "md") -> list[dict]:
     hits = []
     for found, es, quoted in passes:
         for text, starts in found:
-            spans = [m.span() for m in QUOTE.finditer(text)]
-            ms = None  # read once, for the first Japanese plain-word match in this unit
-            for e in es:
-                for m in e["regex"].finditer(text):
-                    if e.get("words") and JAPANESE.search(m.group()):
-                        ms = morphemes(text) if ms is None else ms
-                        if ms and not on_boundary(ms, m.start(), m.end(), m.group()):
-                            continue
-                    line = next(no for off, no in reversed(starts) if off <= m.start())
-                    if "quote" in e.get("flags", ()) and (
-                        line in quoted
-                        or any(a < m.start() and m.end() < b for a, b in spans)
-                    ):
-                        continue
-                    hits.append(
-                        {
-                            "line": line,
-                            "matched": m.group(),
-                            "instead": e["instead"],
-                            "why": e["why"],
-                            "group": e["group"],
-                            "flags": e.get("flags", []),
-                        }
-                    )
+            hits.extend(unit_hits(text, starts, es, quoted))
     return sorted(hits, key=lambda h: h["line"])
 
 

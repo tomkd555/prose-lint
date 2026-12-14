@@ -107,91 +107,17 @@ except ImportError as exc:  # the marketplace clone is gone or moved
     )
     sys.exit(1)
 
+from koyobun_structure import SLIDE_RE, structure_findings  # noqa: E402
+from koyobun_words import (  # noqa: E402
+    COMPOUND_PARTICLES,
+    KANJI_SURU_ALLOW,
+    KANJI_SURU_RE,
+    NEGATORS,
+    finding,
+)
+
 CHAIN_THRESHOLD = 3
 COMMA_CHAIN_THRESHOLD = 2
-# について, に対して, として and their kin: a 格助詞, a verb and て to the
-# tokeniser, one particle to the reader, so they join no clauses.
-COMPOUND_PARTICLES = {
-    ("に", "つく"),
-    ("に", "対する"),
-    ("に", "関する"),
-    ("に", "よる"),
-    ("に", "おく"),
-    ("に", "とる"),
-    ("と", "する"),
-}
-# The guideline's examples are 模する, 擬する, 賭する and 滅する. These three work
-# as particles, so this script exempts them.
-KANJI_SURU_ALLOW = {"関する", "対する", "際する"}
-KANJI_SURU_RE = re.compile(r"^[一-鿿々]する$")
-NEGATORS = {"ない", "ぬ", "ん"}
-HINTS = {
-    "passive": "受身。動作主を主語にして能動で書けるなら書き換える",
-    "clause_chain": "接続助詞・中止法が {n} 箇所。文を分ける",
-    "comma_chain": "読点で節を {n} 回つないだ文。節ごとに文を分けるか、箇条書きにする",
-    "kanji_suru": "漢字１字＋する。二字の熟語か訓読みの動詞で書く",
-    "nominal_ending": "本文の体言止め。述語で終える",
-    "etc": "「等」「など」。前に代表的・典型的なものを挙げる",
-    "ga_conjunction": "接続助詞「が」。逆接でなければ文を切るか、「ので」「ため」で続ける",
-    "sasete_itadaku": "「させていただく」。相手の許可を得る場面でなければ「します」「いたします」で書く",
-    "negated_predicate": "文末の述語が否定。何であるかを書く（動詞を単に打ち消した文は残る）",
-    "tte": "助詞「って」。話し言葉の形。主題なら「は」「とは」、引用なら「と」「という」で書く",
-    "tara": "仮定の「たら」。話し言葉の形。「と」「ば」「場合」で書く",
-    "table_deixis": "表の見出しが「{word}」で始まる。指す語を見出しに書き、見出しだけで列の値が分かるようにする",
-    "table_particle": "表の見出しが助詞「{word}」で終わり、セルへ続く。列の値を表す名詞で終える",
-    "title_symbol": "タイトルが記号と英数字だけ。何を示すかを言葉で書く",
-    "title_lines": "タイトルが {n} 行。主題と要点を 2 行以内にまとめ、残りは本文に書く",
-    "title_only": "タイトルだけのスライドの文に、役割を表す語（課題、まとめ、結論など）がない。役割を書くか、文を本文に移して要点をタイトルにする",
-}
-# Words that point at text outside a table header. The 同 words are listed one
-# by one, since 同義語 and 同順位 name no earlier item; 同 as a word of its own
-# (「同」「同 減少」「同、2022年」) is matched in _header_findings.
-REFERRING = {
-    "この",
-    "その",
-    "あの",
-    "これ",
-    "それ",
-    "あれ",
-    "ここ",
-    "そこ",
-    "あそこ",
-    "こちら",
-    "そちら",
-    "あちら",
-    "当該",
-    "上記",
-    "下記",
-    "前記",
-    "後記",
-    "上述",
-    "前述",
-    "後述",
-    "左記",
-    "右記",
-    "前者",
-    "後者",
-    "その後",
-    "同上",
-    "同左",
-    "同右",
-    "同前",
-    "同社",
-    "同氏",
-    "同年",
-    "同月",
-    "同日",
-    "同所",
-    "同表",
-    "同図",
-    "同欄",
-}
-ROLE_WORDS = {"課題", "例題", "問題", "目標", "まとめ", "要点", "目次", "結論"}
-TABLE_SEPARATOR_RE = re.compile(r"^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$")
-FENCE_RE = re.compile(r"^\s*(`{3,}|~{3,})(.*)$")
-HEADING_RE = re.compile(r"^(#{1,6})\s+(.*?)\s*#*\s*$")
-JAPANESE_RE = re.compile(r"[ぁ-ゟ゠-ヿ一-鿿々]")
-SLIDE_RE = re.compile(r"^## Slide \d+$")
 # What can follow a sentence's predicate: a citation, a parenthesis, a note mark
 # (「と呼ぶ[1]」「という説である（同等説）[2]」「できた1）」). The predicate before it
 # decides whether the sentence ends in a noun.
@@ -211,134 +137,118 @@ def _compound_particle(ms: list, i: int) -> bool:
     )
 
 
-def _finding(line: int, check: str, excerpt: str, **fmt) -> dict:
-    return {
-        "line": line,
-        "check": check,
-        "excerpt": excerpt,
-        "hint": HINTS[check].format(**fmt),
-    }
+def _token_hits(ms: list, i: int, academic: bool) -> list[tuple[str, str]]:
+    """Return the (check, excerpt) pairs the token ms[i] gives, in the order of the checks."""
+    hits: list[tuple[str, str]] = []
+    m = ms[i]
+    pos = _pos(m)
+    surf = m.surface()
+    lemma = m.dictionary_form()
 
-
-def _findings_for(sentence, line: int, raw: str, ms: list) -> list[dict]:
-    out: list[dict] = []
-
-    def add(check: str, excerpt: str, **fmt) -> None:
-        out.append(_finding(line, check, excerpt, **fmt))
-
-    body = strip_trailing_symbols(ms)
-    if not body:
-        return out
-
-    chain = 0
-    commas = 0
-    for i, m in enumerate(ms):
-        pos = _pos(m)
-        surf = m.surface()
-        lemma = m.dictionary_form()
-
-        # が as a 接続助詞 joins two clauses; the guideline keeps it for
-        # contrast. Whether the clauses contrast is the caller's reading.
-        if pos[0] == "助詞" and pos[1] == "接続助詞" and surf == "が":
-            add(
+    # が as a 接続助詞 joins two clauses; the guideline keeps it for
+    # contrast. Whether the clauses contrast is the caller's reading.
+    if pos[0] == "助詞" and pos[1] == "接続助詞" and surf == "が":
+        hits.append(
+            (
                 "ga_conjunction",
                 "".join(x.surface() for x in ms[max(0, i - 6) : i + 1]),
             )
+        )
 
-        # させていただく: する(未然)+せる+て+いただく, in any spelling of いただく.
-        if (
-            lemma == "せる"
-            and i >= 1
-            and ms[i - 1].dictionary_form() == "する"
-            and i + 2 < len(ms)
-            and ms[i + 1].surface() == "て"
-            and ms[i + 2].dictionary_form() in {"いただく", "頂く"}
-        ):
-            add(
+    # させていただく: する(未然)+せる+て+いただく, in any spelling of いただく.
+    if (
+        lemma == "せる"
+        and i >= 1
+        and ms[i - 1].dictionary_form() == "する"
+        and i + 2 < len(ms)
+        and ms[i + 1].surface() == "て"
+        and ms[i + 2].dictionary_form() in {"いただく", "頂く"}
+    ):
+        hits.append(
+            (
                 "sasete_itadaku",
                 "".join(x.surface() for x in ms[max(0, i - 2) : i + 3]),
             )
-
-        # passive: れる/られる right after a verb (possible, honorific and
-        # spontaneous readings share the form, so the ruling is the caller's).
-        if (
-            pos[0] == "助動詞"
-            and lemma in {"れる", "られる"}
-            and i > 0
-            and _pos(ms[i - 1])[0] == "動詞"
-        ):
-            add("passive", ms[i - 1].surface() + surf)
-
-        # clause chain: a 接続助詞, or a 連用形 verb/adjective before a 読点 (中止法).
-        # comma chain: the same joints, counted only where a 読点 follows
-        # (「、」「，」「,」). A clause closed by a noun (ため、 ところ、) is outside
-        # both counts.
-        before_comma = i + 1 < len(ms) and _pos(ms[i + 1])[1] == "読点"
-        is_joint = (pos[0] == "助詞" and pos[1] == "接続助詞") or (
-            pos[0] in {"動詞", "形容詞", "助動詞"}
-            and pos[5].startswith("連用形")
-            and before_comma
         )
-        if is_joint and not _compound_particle(ms, i):
-            chain += 1
-            commas += before_comma
 
-        # 漢字１字＋する, either as one verb token (資する) or as a one-kanji
-        # noun followed by する (達＋する).
-        if (
-            pos[0] == "動詞"
-            and KANJI_SURU_RE.match(lemma)
-            and lemma not in KANJI_SURU_ALLOW
-        ):
-            add("kanji_suru", surf)
-        elif (
-            pos[0] == "名詞"
-            and len(surf) == 1
-            and re.match(r"[一-鿿]", surf)
-            and i + 1 < len(ms)
-            and ms[i + 1].dictionary_form() == "する"
-            and _pos(ms[i + 1])[0] == "動詞"
-            and surf + "する" not in KANJI_SURU_ALLOW
-        ):
-            add("kanji_suru", surf + ms[i + 1].surface())
+    # passive: れる/られる right after a verb (possible, honorific and
+    # spontaneous readings share the form, so the ruling is the caller's).
+    if (
+        pos[0] == "助動詞"
+        and lemma in {"れる", "られる"}
+        and i > 0
+        and _pos(ms[i - 1])[0] == "動詞"
+    ):
+        hits.append(("passive", ms[i - 1].surface() + surf))
 
-        if surf in {"等", "など"} and pos[0] in {"助詞", "接尾辞", "名詞"}:
-            add("etc", surf)
+    # 漢字１字＋する, either as one verb token (資する) or as a one-kanji
+    # noun followed by する (達＋する).
+    if (
+        pos[0] == "動詞"
+        and KANJI_SURU_RE.match(lemma)
+        and lemma not in KANJI_SURU_ALLOW
+    ):
+        hits.append(("kanji_suru", surf))
+    elif (
+        pos[0] == "名詞"
+        and len(surf) == 1
+        and re.match(r"[一-鿿]", surf)
+        and i + 1 < len(ms)
+        and ms[i + 1].dictionary_form() == "する"
+        and _pos(ms[i + 1])[0] == "動詞"
+        and surf + "する" not in KANJI_SURU_ALLOW
+    ):
+        hits.append(("kanji_suru", surf + ms[i + 1].surface()))
 
-        if sentence["academic"]:
-            context = "".join(x.surface() for x in ms[max(0, i - 4) : i + 2])
-            if pos[0] == "助詞" and surf == "って":
-                add("tte", context)
-            if pos[0] == "助動詞" and lemma == "た" and surf in {"たら", "だら"}:
-                add("tara", context)
+    if surf in {"等", "など"} and pos[0] in {"助詞", "接尾辞", "名詞"}:
+        hits.append(("etc", surf))
 
-    if chain >= CHAIN_THRESHOLD:
-        add("clause_chain", raw, n=chain)
-    if commas >= COMMA_CHAIN_THRESHOLD:
-        add("comma_chain", raw, n=commas)
+    if academic:
+        context = "".join(x.surface() for x in ms[max(0, i - 4) : i + 2])
+        if pos[0] == "助詞" and surf == "って":
+            hits.append(("tte", context))
+        if pos[0] == "助動詞" and lemma == "た" and surf in {"たら", "だら"}:
+            hits.append(("tara", context))
+    return hits
 
-    # nominal ending: the last content morpheme is a noun and the sentence is
-    # closed (a 。, or the last line of its paragraph). A hard-wrapped line that
-    # ends mid-sentence has neither and is skipped. A citation or a parenthesis
-    # after the predicate is set aside first.
+
+def _joint_at(ms: list, i: int) -> tuple[bool, bool]:
+    """Return (joint, before_comma) for the token ms[i]."""
+    pos = _pos(ms[i])
+    before_comma = i + 1 < len(ms) and _pos(ms[i + 1])[1] == "読点"
+    is_joint = (pos[0] == "助詞" and pos[1] == "接続助詞") or (
+        pos[0] in {"動詞", "形容詞", "助動詞"}
+        and pos[5].startswith("連用形")
+        and before_comma
+    )
+    return is_joint and not _compound_particle(ms, i), before_comma
+
+
+def _predicate_body(ms: list, body: list) -> list:
+    """Return `body` without the citation or parenthesis that follows the predicate."""
     text = "".join(m.surface() for m in ms)
     core = TAIL_NOTE_RE.sub("", text)
     if core != text and core.strip():
         from sudachipy import SplitMode
 
-        body = (
+        return (
             strip_trailing_symbols(list(get_tokenizer().tokenize(core, SplitMode.C)))
             or body
         )
+    return body
+
+
+def _ends_in_noun(body: list) -> bool:
+    """True when the last content morpheme is a noun."""
     last = body[-1]
     has_letters = re.search(
         r"[一-鿿々ぁ-ゖァ-ヺA-Za-z0-9]", last.surface()
     )  # emoji tag as 名詞
-    if _pos(last)[0] in {"名詞", "代名詞"} and has_letters and sentence["closed"]:
-        add("nominal_ending", raw)
+    return _pos(last)[0] in {"名詞", "代名詞"} and bool(has_letters)
 
-    # negated predicate: a negator inside the final predicate chunk, i.e. after
-    # the last noun or case/topic particle.
+
+def _negated_tail(body: list) -> bool:
+    """True when a negator closes the final predicate chunk."""
     tail_start = 0
     for i, m in enumerate(body):
         pos = _pos(m)
@@ -357,131 +267,51 @@ def _findings_for(sentence, line: int, raw: str, ms: list) -> list[dict]:
         if is_neg and all(
             _pos(x)[0] in {"助動詞", "助詞", "補助記号"} for x in tail[i + 1 :]
         ):
-            add("negated_predicate", raw)
-            break
-    return out
+            return True
+    return False
 
 
-def _cells(row: str) -> list[str]:
-    """Split a Markdown table row into its cells, without <br>, emphasis or code marks."""
-    row = row.strip().removeprefix("|")
-    row = row[:-1] if row.endswith("|") and not row.endswith("\\|") else row
-    return [
-        re.sub(r"<br\s*/?>", " ", c).replace("\\|", "|").strip().strip("*_`").strip()
-        for c in re.split(r"(?<!\\)\|", row)
-    ]
-
-
-def _header_findings(line: int, cell: str, tok, mode) -> list[dict]:
-    """Check one column header for a referring opening and a particle ending."""
-    ms = list(tok.tokenize(cell, mode)) if cell else []
-    if not ms:
-        return []
-    out = []
-    first = ms[0].surface()
-    ditto = first == "同" and (len(ms) == 1 or _pos(ms[1])[0] in {"空白", "補助記号"})
-    # その他 names a category, and これまで and これから a time.
-    named = len(ms) > 1 and (first, ms[1].surface()) in {
-        ("その", "他"),
-        ("その", "ほか"),
-        ("これ", "まで"),
-        ("これ", "から"),
-    }
-    if (first in REFERRING or ditto) and not named:
-        out.append(_finding(line, "table_deixis", cell, word=first))
-    # Punctuation after the particle is dropped; a closing bracket stays, so the
-    # が of 「h2（が）」 reads as a quoted token.
-    while len(ms) > 1 and _pos(ms[-1])[0] == "補助記号" and _pos(ms[-1])[1] != "括弧閉":
-        ms.pop()
-    if _pos(ms[-1])[:2] == ("助詞", "格助詞") and ms[-1].surface() in {
-        "が",
-        "を",
-        "に",
-        "の",
-    }:
-        out.append(_finding(line, "table_particle", cell, word=ms[-1].surface()))
-    return out
-
-
-def structure_findings(text: str, tok) -> list[dict]:
-    """Check the column headers of each table and, in a pptx_text.py extract, the slide titles."""
-    from sudachipy import SplitMode
-
-    lines = text.split("\n")
-    deck = any(SLIDE_RE.match(x) for x in lines)
+def _findings_for(sentence, line: int, raw: str, ms: list) -> list[dict]:
     out: list[dict] = []
-    slides: list[dict] = []
-    fence: tuple[str, int] | None = (
-        None  # the open fence's character and length, as textcore tracks it
-    )
-    for i, line in enumerate(lines):
-        if m := FENCE_RE.match(line):
-            run = m.group(1)
-            if fence is None:
-                fence = (run[0], len(run))
-            elif run[0] == fence[0] and len(run) >= fence[1] and not m.group(2).strip():
-                fence = None
-            continue
-        if fence:
-            continue
-        # The header row only: a first column often holds the 同 of a ditto or a quoted answer.
-        if (
-            "|" in line
-            and TABLE_SEPARATOR_RE.match(line)
-            and i > 0
-            and "|" in lines[i - 1]
-        ):
-            for cell in _cells(lines[i - 1]):
-                out.extend(_header_findings(i, cell, tok, SplitMode.C))
-        if not deck:
-            continue
-        heading = HEADING_RE.match(line)
-        if SLIDE_RE.match(line):
-            slides.append({"title": [], "other": False, "notes": False})
-        elif not slides or slides[-1]["notes"]:
-            continue
-        elif heading and heading.group(2) == "Notes":
-            slides[-1]["notes"] = True
-        elif heading and len(heading.group(1)) == 3:
-            slides[-1]["title"].append((i + 1, heading.group(2)))
-        elif line.strip() and not re.fullmatch(
-            r"(- )?\d+", line.strip()
-        ):  # a page number is no content
-            slides[-1]["other"] = True
-    for s in slides:
-        if not s["title"]:
-            continue
-        no, parts = s["title"][0][0], [t for _, t in s["title"]]
-        excerpt, whole = " / ".join(parts), "".join(parts)
-        # Four letters, or three in lower case, make a word (softmax, Thank You, ask);
-        # ET, W1 and KPI are symbols. The thresholds are this skill's.
-        if not JAPANESE_RE.search(whole) and not re.search(
-            r"[A-Za-z]{4}|[a-z]{3}", " ".join(parts)
-        ):
-            out.append(_finding(no, "title_symbol", excerpt))
-        if len(parts) > 2:
-            out.append(_finding(no, "title_lines", excerpt, n=len(parts)))
-        # A section or closing slide names its section in a noun phrase; a sentence
-        # alone on a slide leaves the reader to guess what it is.
-        ms = list(tok.tokenize(whole, SplitMode.C))
-        body = strip_trailing_symbols(ms)
-        sentence = bool(re.search("[、，]", whole)) or (
-            body and _pos(body[-1])[0] in {"動詞", "助動詞", "形容詞"}
-        )
-        # A role word labels the slide when a colon, a は or the end follows it
-        # (課題：…, 目標は…); the 問題 of 問題なく labels nothing. A closing line of
-        # thanks says what its slide is too.
-        role = "ありがとう" in whole or any(
-            m.surface() in ROLE_WORDS
-            and (
-                k + 1 == len(ms)
-                or _pos(ms[k + 1])[0] in {"補助記号", "空白"}
-                or ms[k + 1].surface() == "は"
-            )
-            for k, m in enumerate(ms)
-        )
-        if not s["other"] and sentence and not role:
-            out.append(_finding(no, "title_only", excerpt))
+
+    def add(check: str, excerpt: str, **fmt) -> None:
+        out.append(finding(line, check, excerpt, **fmt))
+
+    body = strip_trailing_symbols(ms)
+    if not body:
+        return out
+
+    chain = 0
+    commas = 0
+    for i, _ in enumerate(ms):
+        for check, excerpt in _token_hits(ms, i, sentence["academic"]):
+            add(check, excerpt)
+        # clause chain: a 接続助詞, or a 連用形 verb/adjective before a 読点 (中止法).
+        # comma chain: the same joints, counted only where a 読点 follows
+        # (「、」「，」「,」). A clause closed by a noun (ため、 ところ、) is outside
+        # both counts.
+        joint, before_comma = _joint_at(ms, i)
+        if joint:
+            chain += 1
+            commas += before_comma
+
+    if chain >= CHAIN_THRESHOLD:
+        add("clause_chain", raw, n=chain)
+    if commas >= COMMA_CHAIN_THRESHOLD:
+        add("comma_chain", raw, n=commas)
+
+    # nominal ending: the last content morpheme is a noun and the sentence is
+    # closed (a 。, or the last line of its paragraph). A hard-wrapped line that
+    # ends mid-sentence has neither and is skipped. A citation or a parenthesis
+    # after the predicate is set aside first.
+    body = _predicate_body(ms, body)
+    if _ends_in_noun(body) and sentence["closed"]:
+        add("nominal_ending", raw)
+
+    # negated predicate: a negator inside the final predicate chunk, i.e. after
+    # the last noun or case/topic particle.
+    if _negated_tail(body):
+        add("negated_predicate", raw)
     return out
 
 

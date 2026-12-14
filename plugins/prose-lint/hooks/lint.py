@@ -36,7 +36,6 @@ failure exits 0: a broken lint must not stop a write or a reply.
 
 from __future__ import annotations
 
-import contextlib
 import hashlib
 import json
 import os
@@ -45,90 +44,33 @@ import shutil
 import subprocess
 import sys
 import tempfile
-import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "skills" / "prose-lint" / "scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 import register
+from lint_changes import patch_lines
+from lint_report import (
+    JA_ADVISORY,
+    JA_BLOCKING,
+    finding_notes,
+    hit_lines,
+    plan_notes,
+    profile_notes,
+    question_notes,
+    question_text,
+    textlint_lines,
+)
+from lint_state import MAX_BLOCKS, log_reply, repeats_blocks, session_id, state_dir
+from lint_tools import flat_profile, off_norm, run_json
 
 HOME = Path(os.environ.get("PROSE_LINT_HOME") or Path.home() / ".prose-lint")
 PROSE = {".md", ".markdown", ".txt", ".html", ".htm"}
 CODE = {".py", ".ps1", ".js", ".ts", ".json", ".yml", ".yaml"}
 SKIP_PARTS = {"node_modules", ".git", "__pycache__", "scratchpad"}
 JAPANESE = re.compile(r"[぀-ヿ㐀-鿿]")
-MAX_BLOCKS = 3
 MAX_GATE = 2  # denials in a row before the plan gate lets a call through
-MAX_SHOWN = 20
-# Points a plan has not settled, which Claude settles by investigating.
-OPEN_MARKS = (
-    r"\bTBD\b",
-    r"\bTBC\b",
-    r"\bTODO\b",
-    r"\?\?\?",
-    r"open questions?",
-    r"to be (decided|determined|confirmed)",
-    r"decide later",
-    r"we (need to|should) decide",
-    r"which approach",
-    r"\bunclear\b",
-    r"not sure",
-    "未定",
-    "検討中",
-    "後で決める",
-    "どちらか",
-    "いずれか",
-)
-# Points only the user can settle, through AskUserQuestion.
-CONFIRM_MARKS = (
-    r"needs? confirmation",
-    r"\bunconfirmed\b",
-    r"confirm with the user",
-    r"ask the user",
-    r"if the user (prefers|wants)",
-    r"user decides",
-    r"\bpending\b",
-    "要確認",
-    "未確認",
-    "不明",
-    "ユーザーに確認",
-)
-OPEN = re.compile("|".join(OPEN_MARKS), re.IGNORECASE)
-CONFIRM = re.compile("|".join(CONFIRM_MARKS), re.IGNORECASE)
-
-# The last segment of a textlint rule id, so preset prefixes do not matter.
-JA_BLOCKING = {
-    "ja-no-redundant-expression",
-    "ja-no-abusage",
-    "ja-no-successive-word",
-    "no-doubled-conjunctive-particle-ga",
-    "no-double-negative-ja",
-    "no-dropping-the-ra",
-    "no-dropping-i",
-    "no-insert-dropping-sa",
-    "no-filler",
-    "no-mix-dearu-desumasu",
-    "prefer-tari-tari",
-    "ja-keishikimeishi",
-    "ja-hiragana-hojodoushi",
-    "ja-hiragana-daimeishi",
-    "ja-hiragana-fukushi",
-    "prh",
-}
-JA_ADVISORY = {
-    "no-doubled-joshi",
-    "no-doubled-conjunction",
-    "sentence-length",
-    "max-ten",
-    "no-ai-hype-expressions",
-    "ai-tech-writing-guideline",
-    "no-ai-words",
-    "no-synonyms",
-    "ja-no-weak-phrase",
-}
-# A line ending in one of these ends its sentence, so the next line starts a new one.
-SENTENCE_END = ("。", "．", ".", "!", "?", "！", "？", ">", "|")
-STALE = 86400  # seconds after which a block counter or a reply file is left over from an ended session
 
 
 def lang_of(text: str) -> str:
@@ -146,56 +88,6 @@ def tiers(messages: list[dict], lang: str):
     blocking = [m for m in messages if rule(m) in JA_BLOCKING]
     advisory = [m for m in messages if rule(m) in JA_ADVISORY]
     return blocking, advisory, len(messages) - len(blocking) - len(advisory)
-
-
-def continues(prev: str, line: str) -> bool:
-    """True when `line` carries on a sentence that `prev` started."""
-    return (
-        bool(prev.strip())
-        and not prev.rstrip().endswith(SENTENCE_END)
-        and not (
-            register.LIST_ITEM.match(line) or line.lstrip().startswith(("#", "|", "<"))
-        )
-    )
-
-
-def changed_lines(patch: list[dict], text: str) -> set[int]:
-    """Return the lines a structuredPatch added, from the line their sentence starts on.
-
-    textlint and the register report a sentence at its first line, which can sit above the
-    added line when the paragraph is hard-wrapped.
-    """
-    added = set()
-    for hunk in patch:
-        n = hunk["newStart"]
-        for line in hunk["lines"]:
-            if line.startswith("+"):
-                added.add(n)
-            if line[:1] in (" ", "+"):
-                n += 1
-    rows = text.split("\n")
-    lines = set()
-    for n in added:
-        start = n
-        while start > 1 and continues(rows[start - 2], rows[start - 1]):
-            start -= 1
-        lines.update(range(start, n + 1))
-    return lines
-
-
-def run_json(args: list[str], stdin: str | None = None):
-    try:
-        out = subprocess.run(
-            args,
-            input=stdin,
-            capture_output=True,
-            encoding="utf-8",
-            timeout=120,
-            check=False,
-        ).stdout
-        return json.loads(out) if out.strip() else None
-    except (OSError, ValueError, subprocess.SubprocessError):
-        return None
 
 
 def textlint(path: Path, lang: str) -> list[dict]:
@@ -251,37 +143,6 @@ def vale(path: Path) -> list[dict]:
         return []
 
 
-def flat_profile(path: Path):
-    """Return flow.py's profile of a Japanese file when it marks the file flat, else None."""
-    uv = shutil.which("uv")
-    script = ROOT / "skills" / "prose-lint" / "scripts" / "flow.py"
-    if not (uv and script.is_file()):
-        return None
-    result = run_json(
-        [uv, "run", "-q", "--no-project", str(script), "--json", str(path)]
-    )
-    try:
-        profile = result["profile"]
-        return profile if profile.get("flat") else None
-    except (KeyError, TypeError, AttributeError):
-        return None
-
-
-def off_norm(path: Path):
-    """Return norm.py's result for a Japanese file when it marks the file off its baseline, else None."""
-    uv = shutil.which("uv")
-    script = ROOT / "skills" / "prose-lint" / "scripts" / "norm.py"
-    if not (uv and script.is_file()):
-        return None
-    result = run_json(
-        [uv, "run", "-q", "--no-project", str(script), "--json", str(path)]
-    )
-    try:
-        return result if result.get("off") else None
-    except AttributeError:
-        return None
-
-
 def register_hits(text: str, fmt: str = "md", chat: bool = False) -> list[dict]:
     """Match the register; chat leaves out the rows flagged chat, as for a reply."""
     try:
@@ -315,49 +176,6 @@ def textlint_text(text: str, path=None):
         os.unlink(tmp)
 
 
-def textlint_lines(messages: list[dict], suffix: str = "") -> list[str]:
-    out = [
-        f"L{m.get('line')} [{m.get('ruleId')}] {(str(m.get('message') or '').splitlines() or [''])[0]}{suffix}"
-        for m in messages[:MAX_SHOWN]
-    ]
-    if len(messages) > MAX_SHOWN:
-        out.append(f"... and {len(messages) - MAX_SHOWN} more.")
-    return out
-
-
-def hit_lines(hits: list[dict]) -> list[str]:
-    """One line per register row: the lines it matched, the words, the replacement."""
-    rows: dict[tuple, list[dict]] = {}
-    for h in hits:
-        rows.setdefault((h["instead"], h["why"]), []).append(h)
-    out = []
-    for (instead, why), group in list(rows.items())[:MAX_SHOWN]:
-        at = ", ".join(dict.fromkeys(f"L{h['line']}" for h in group))
-        words = ", ".join(dict.fromkeys(f'"{h["matched"]}"' for h in group))
-        out.append(f"{at} {words} -> {instead}" + (f" ({why})" if why else ""))
-    if len(rows) > MAX_SHOWN:
-        out.append(f"... and {len(rows) - MAX_SHOWN} more rows.")
-    return out
-
-
-def session_id(data: dict) -> str:
-    return re.sub(r"[^A-Za-z0-9_-]", "", str(data.get("session_id") or "")) or "nosid"
-
-
-def state_dir():
-    """Return $CLAUDE_PLUGIN_DATA, which Claude Code gives every hook, after removing stale files."""
-    if not os.environ.get("CLAUDE_PLUGIN_DATA"):
-        return None
-    base = Path(os.environ["CLAUDE_PLUGIN_DATA"])
-    base.mkdir(parents=True, exist_ok=True)
-    now = time.time()
-    for f in [*base.glob("block-*"), *base.glob("gate-*"), *base.glob("reply-*.txt")]:
-        with contextlib.suppress(OSError):
-            if now - f.stat().st_mtime > STALE:
-                f.unlink()
-    return base
-
-
 def inside(path: Path, base: Path) -> bool:
     try:
         return path.resolve().is_relative_to(base.resolve())
@@ -382,34 +200,10 @@ def holds_rows(path: Path) -> bool:
     )
 
 
-def lint_file(data: dict) -> int:
-    path = Path(str((data.get("tool_input") or {}).get("file_path") or ""))
-    suffix, parts = path.suffix.lower(), {p.lower() for p in path.parts}
-    if suffix not in PROSE | CODE or parts & SKIP_PARTS or holds_rows(path):
-        return 0
-    try:
-        content = path.read_text(encoding="utf-8")
-    except (OSError, UnicodeDecodeError):
-        return 0
-    if not content.strip():
-        return 0
-    response = data.get("tool_response") or {}
-    lines = (
-        None  # a new file, or a Claude Code that sends no patch: report the whole file
-    )
-    if response.get("type") != "create" and "structuredPatch" in response:
-        lines = changed_lines(
-            response["structuredPatch"], content.replace("\r\n", "\n")
-        )
-        if not lines:
-            return (
-                0  # a deletion, or a rewrite with the same text, adds nothing to read
-            )
-
-    fmt = "html" if suffix in (".html", ".htm") else "md"
-    hits = register_hits(content, fmt, chat="claude-reply" in parts)
+def collect_findings(path: Path, content: str, fmt: str, lines, hits: list[dict]):
+    """Return (blocking, advisory, notation, hits, flat, norm) for a file, cut to `lines` when given."""
     if (
-        suffix in CODE
+        path.suffix.lower() in CODE
     ):  # identifiers are ASCII: the register's Japanese hits fall in comments and strings
         hits = [h for h in hits if JAPANESE.search(h["matched"])]
         blocking, advisory, notation = [], [], 0
@@ -439,6 +233,29 @@ def lint_file(data: dict) -> int:
             for found in (blocking, advisory, hits)
         )
         notation = 0
+    return blocking, advisory, notation, hits, flat, norm
+
+
+def lint_file(data: dict) -> int:
+    path = Path(str((data.get("tool_input") or {}).get("file_path") or ""))
+    suffix, parts = path.suffix.lower(), {p.lower() for p in path.parts}
+    if suffix not in PROSE | CODE or parts & SKIP_PARTS or holds_rows(path):
+        return 0
+    try:
+        content = path.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        return 0
+    if not content.strip():
+        return 0
+    lines = patch_lines(data.get("tool_response") or {}, content)
+    if lines is not None and not lines:
+        return 0  # a deletion, or a rewrite with the same text, adds nothing to read
+
+    fmt = "html" if suffix in (".html", ".htm") else "md"
+    hits = register_hits(content, fmt, chat="claude-reply" in parts)
+    blocking, advisory, notation, hits, flat, norm = collect_findings(
+        path, content, fmt, lines, hits
+    )
 
     has_block = bool(blocking or hits)
     key = hashlib.sha256(str(path).lower().encode("utf-8")).hexdigest()[:32]
@@ -449,70 +266,12 @@ def lint_file(data: dict) -> int:
         counter.unlink(missing_ok=True)
         if not (advisory or flat or norm):
             return 0
-    else:
-        # The loop guard counts blocks on the same findings: a new finding is reported afresh.
-        found = sorted(
-            f"{m.get('ruleId')}|{m.get('message')}" for m in blocking
-        ) + sorted(f"{h['matched']}|{h['instead']}" for h in hits)
-        sig = hashlib.sha256("\n".join(found).encode("utf-8")).hexdigest()[:16]
-        try:
-            count, last = counter.read_text(encoding="utf-8").split()
-            count = int(count) + 1 if last == sig else 1
-        except (OSError, ValueError):
-            count = 1
-        counter.write_text(f"{count} {sig}", encoding="utf-8")
-        if count > MAX_BLOCKS:
-            return 0
+    elif repeats_blocks(counter, blocking, hits):
+        return 0
 
     out = [f"[prose-lint] {path}"]
-    if blocking:
-        out.append(
-            f"textlint reported {len(blocking)} finding(s) to fix. Rewrite those passages before continuing."
-        )
-        out += textlint_lines(blocking)
-    if hits:
-        out.append(
-            f"The register matched {len(hits)} wording(s). A hit may stay when the wording is right "
-            "in context; say why. Otherwise rewrite it."
-        )
-        out += hit_lines(hits)
-    if advisory:
-        out.append(
-            f"{len(advisory)} advisory finding(s) do not block: fix the ones that hold and say why each "
-            "of the others stays."
-        )
-        out += textlint_lines(advisory)
-    if notation:
-        out.append(
-            f"{notation} notation finding(s) were also reported; leave them alone."
-        )
-    if blocking or hits or advisory:
-        out.append(
-            "Rewrite the sentence a finding sits in, and keep what the sentence did: how sure it is, the "
-            "reason or the contrast it carried, and its tie to the sentences around it. Add no fact."
-        )
-    if flat:
-        out.append(
-            f"flow.py reads this file as flat: {flat['lone_pct']} % of its body sentences join nothing around "
-            f"them, and a sentence holds {flat['joints_per_sentence']} clause joints. Reread it by paragraph. Join "
-            "sentences whose cause, contrast or condition the text already states, and end each sentence by "
-            "what it is: a fact, its reason, a judgement, a request. Add no fact, and leave a list of steps or "
-            "of measured values as it is. This does not block."
-        )
-    if norm:
-        marked = [r for r in norm["rates"] if r["mark"]]
-        out.append(
-            f"norm.py reads this file as off its baseline of human-written text ({norm['baseline']}): "
-            + "; ".join(
-                f"{r['rate']} {r['value']}, where 95 % of the baseline documents hold "
-                f"{r['low'] if r['mark'] == 'low' else r['high']} or {'more' if r['mark'] == 'low' else 'less'}"
-                for r in marked
-            )
-            + ". The text leaves out forms ordinary Japanese uses. Reread it by paragraph and write the "
-            "sentences as a news article or a business report would: "
-            + " ".join(r["hint"] + "。" for r in marked)
-            + " Add no fact. This does not block."
-        )
+    out += finding_notes(blocking, hits, advisory, notation)
+    out += profile_notes(flat, norm)
     if has_block:
         out.append(
             f"If a finding cannot be followed, state the reason and let the user decide. After "
@@ -547,7 +306,7 @@ def lint_reply(data: dict) -> int:
     hits = register_hits(text, chat=True)
     if not (blocking or advisory or hits):
         return 0
-    log_reply(data, blocking, hits, advisory)
+    log_reply(data, blocking, hits, advisory, HOME)
     # The Stop hook runs in the background, so a quick next prompt can come before the findings;
     # the opening words name the reply they belong to.
     head = text.strip().splitlines()[0][:30]
@@ -570,91 +329,20 @@ def lint_reply(data: dict) -> int:
     return 0
 
 
-def log_reply(
-    data: dict, blocking: list[dict], hits: list[dict], advisory: list[dict]
-) -> None:
-    """Append one line per finding: time|L<line>|<rule or register>|<message or word>|<advisory or instead>."""
-    stamp = time.strftime("%Y-%m-%d %H:%M:%S")
-    first = lambda m: (str(m.get("message") or "").splitlines() or [""])[0]
-    lines = (
-        [f"{stamp}|L{m.get('line')}|{m.get('ruleId')}|{first(m)}|" for m in blocking]
-        + [f"{stamp}|L{h['line']}|register|{h['matched']}|{h['instead']}" for h in hits]
-        + [
-            f"{stamp}|L{m.get('line')}|{m.get('ruleId')}|{first(m)}|advisory"
-            for m in advisory
-        ]
-    )
-    base = Path(os.environ.get("PROSE_LINT_REPLY_LOG_DIR") or HOME / "logs" / "replies")
-    # the log serves a later review; the findings still reach the next prompt
-    with contextlib.suppress(OSError):
-        base.mkdir(parents=True, exist_ok=True)
-        with (base / f"{session_id(data)}.log").open("a", encoding="utf-8") as f:
-            f.write("\n".join(lines) + "\n")
-
-
-def markers(text: str, pattern) -> list[str]:
-    """Return 'L<n> <line>' for each line outside code fences that the pattern matches."""
-    out, fence = [], False
-    for no, line in enumerate(text.splitlines(), 1):
-        if re.match(r"\s*```", line):
-            fence = not fence
-        elif not fence and pattern.search(line):
-            out.append(f"L{no} {line.strip()}")
-    return out
-
-
 def plan_gate(data: dict) -> int:
     tool, tool_input = data.get("tool_name"), data.get("tool_input") or {}
-    out = []
     if tool == "ExitPlanMode":
         text = str(tool_input.get("plan") or "")
         if not text.strip():
             return 0
-        open_, confirm = markers(text, OPEN), markers(text, CONFIRM)
         blocking = textlint_text(text, tool_input.get("planFilePath"))[0]
-        if open_:
-            out += [
-                f"{len(open_)} point(s) look unresolved. Investigate each and write the answer into the plan:",
-                *open_[:MAX_SHOWN],
-            ]
-        if confirm:
-            out += [
-                (
-                    f"{len(confirm)} point(s) look unconfirmed. Settle them with AskUserQuestion, then write the "
-                    "answer into the plan:"
-                ),
-                *confirm[:MAX_SHOWN],
-            ]
-        if blocking:
-            out += [
-                f"textlint reported {len(blocking)} wording finding(s) in the plan. Rewrite those passages.",
-                *textlint_lines(blocking),
-            ]
-        if open_ or confirm:
-            out.append(
-                "A risk or assumption stated as such under a Risks or Assumptions heading may stay; say so "
-                "and present the plan again. Anything else has to be settled first."
-            )
+        out = plan_notes(text, blocking)
         head = f"[prose-lint] {tool_input.get('planFilePath') or 'the plan'}"
     elif tool == "AskUserQuestion":
-        parts = []
-        for q in tool_input.get("questions") or []:
-            parts += [q.get("question"), q.get("header")]
-            for o in q.get("options") or []:
-                parts += [o.get("label"), o.get("description")]
-        text = "\n\n".join(str(p) for p in parts if p)
+        text = question_text(tool_input)
         if not text.strip():
             return 0
-        blocking = textlint_text(text)[0]
-        if blocking:
-            out += [
-                f"textlint reported {len(blocking)} wording finding(s) in the question. Rewrite those passages.",
-                *textlint_lines(blocking),
-                (
-                    "Line numbers count the question, its header and its option labels and descriptions, "
-                    "joined in that order."
-                ),
-            ]
+        out = question_notes(textlint_text(text)[0])
         head = "[prose-lint] AskUserQuestion"
     else:
         return 0
