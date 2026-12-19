@@ -147,6 +147,48 @@ def finding_notes(
     return out
 
 
+def comma_findings(report) -> tuple[list[dict], list[dict]]:
+    """Return touten.py's report as findings: the 読点 its table takes out, and its heavy sentences."""
+    report = report or {}
+    removed = [
+        {
+            "line": r["line"],
+            "ruleId": f"touten/{r['kind']}",
+            "message": f"{r['excerpt']} — {r['reason']}",
+        }
+        for r in report.get("removed") or []
+    ]
+    heavy = [
+        {
+            "line": h["line"],
+            "ruleId": "touten/heavy",
+            "message": f"{h['excerpt']}… — {h['commas']} 読点 in a sentence of {h['chars']} characters",
+        }
+        for h in report.get("heavy") or []
+    ]
+    return removed, heavy
+
+
+def comma_notes(removed: list[dict], heavy: list[dict]) -> list[str]:
+    """Return the lines that report the 読点 touten.py's table takes out and its heavy sentences."""
+    out = []
+    if removed:
+        out.append(
+            f"touten.py's table takes {len(removed)} 読点 out: the writers of business documents leave them "
+            "out there. Delete each 読点 marked 【、】 and change no word."
+        )
+        out += textlint_lines(removed)
+    if heavy:
+        out.append(
+            f"{len(heavy)} sentence(s) hold 4 読点 or more, counted with the table's 読点 out. Rewrite each: "
+            "split it where it turns to a second point, or set its parallel items in a list or a table. Keep "
+            "what the sentence says and add no fact. A long sentence of a 公用文 or a paper holds more; when "
+            "the file is one, say so and leave it."
+        )
+        out += textlint_lines(heavy)
+    return out
+
+
 def profile_notes(flat, norm) -> list[str]:
     """Return the notes for flow.py's flat profile and norm.py's off-baseline result."""
     out = []

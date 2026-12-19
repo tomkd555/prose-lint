@@ -41,6 +41,18 @@ def flat_profile(path: Path):
         return None
 
 
+def touten_report(path: Path):
+    """Return touten.py's report of a Japanese file, which it leaves unchanged, else None."""
+    uv = shutil.which("uv")
+    script = ROOT / "skills" / "prose-lint" / "scripts" / "touten.py"
+    if not (uv and script.is_file()):
+        return None
+    result = run_json(
+        [uv, "run", "-q", "--no-project", str(script), "--json", str(path)]
+    )
+    return result if isinstance(result, dict) else None
+
+
 def off_norm(path: Path):
     """Return norm.py's result for a Japanese file when it marks the file off its baseline, else None."""
     uv = shutil.which("uv")

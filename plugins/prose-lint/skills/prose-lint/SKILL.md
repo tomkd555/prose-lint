@@ -29,8 +29,12 @@ bash {SKILL_DIR}/../../hooks/session-start.sh
 
 It prints the log's path and every `skip` or `fail` line. The plugin's other
 hooks (`hooks/lint.py`) run textlint and the register on each file Claude
-writes and on each Japanese reply. These hooks also run textlint and the
-register on plans and questions before those reach the user. This skill runs
+writes and on each Japanese reply. On a Japanese file Claude writes, they
+also run `touten.py` without `--fix`. They hand back each 読点 its table takes
+out of the changed lines, and each changed sentence it lists as heavy. These
+hooks also
+run textlint and the register on plans and questions before those reach the
+user. This skill runs
 every layer. A skill copied by hand has no hook; run
 `uv run python {SKILL_DIR}/scripts/setup.py` there. Such a skill takes the
 plugin's `agents` folder with it, copied to `{SKILL_DIR}/../../agents`. The
@@ -959,6 +963,15 @@ styles. Leave it out in `official` and in academic mode, and say so in the
 report. There are two reasons. The ministries' own documents hold a 読点 in
 more of these places. The count was not taken on papers. Where the user asked
 for findings and no edit, run it without `--fix`.
+
+After the deletions the script lists each sentence that still holds 4 読点 or
+more as `heavy`, with its line and its count. It takes nothing out of such a
+sentence. Rewrite it: split it where it turns to a second point, or set its
+parallel items in a list or a table. Keep what it says and add no fact. Under
+90 characters, the reports and technical documents of
+`{SKILL_DIR}/references/touten-japanese.md`, section 2.4, hold 4 読点 or more
+in 5 of 284 sentences. A sentence of 90 characters or more in a report holds
+that many more often, and may stay with a stated reason.
 
 The printed lines go into the report, one per 読点. Past 30, give the count by
 kind and offer the full list. The user can put any of those 読点 back. A 読点

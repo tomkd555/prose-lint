@@ -185,6 +185,28 @@ for a pause: 「店主が、湯気の立つカップを静かに置いた。」,
 まで温かく。」, 「やったことは、それだけです。」. The table does not know a
 pause from a habit.
 
+### 2.4 読点 to a sentence
+
+Counted on 2026-12-19 with `touten.py`'s own reading of sentences, after the
+table of section 3 had taken its 読点 out. A sentence of over 300 characters
+was left out as a remnant of the text extraction. The cells give the sentences
+that hold 4 読点 or more, over all the sentences of that length.
+
+| Set | Under 30 characters | 30-59 | 60-89 | 90 or more |
+| --- | --- | --- | --- | --- |
+| Reports, 5 excerpts of reports that consulting firms delivered to public bodies | 0 of 34 | 3 of 56 | 2 of 26 | 16 of 38 |
+| Technical documents, 3 files of js-primer and VOICEVOX ENGINE | 0 of 60 | 0 of 93 | 0 of 15 | 0 of 4 |
+| Ministries, 18 reports | 0 of 1,203 | 31 of 4,851 | 645 of 5,577 | 3,633 of 7,068 |
+| Drafts, 15 replies Claude wrote in one session | 0 of 38 | 2 of 170 | 9 of 57 | 0 of 1 |
+
+Under 90 characters the reports and the technical documents hold 4 読点 or
+more in 5 of 284 sentences, and the drafts in 11 of 265. The technical-writing
+preset of textlint allows 3 読点 to a sentence. `touten.py` lists a sentence
+of 4 or more as heavy and takes nothing out of it: the table has no row for
+these 読点, and the sentence goes back to the writer. At 90 characters or more
+the reports hold 4 or more in 16 of 38 sentences and the ministries' reports
+in half of theirs, so in a report a long sentence on the list may stay.
+
 ## 3. The table
 
 | Kind | Comes out when | Ground |
@@ -295,8 +317,9 @@ business set does, and the manuals of 公用文 ask for some of them.
 - 〔Zaitsu2023〕 Wataru Zaitsu and Mingzhe Jin. "Distinguishing ChatGPT(-3.5, -4)-generated and human-written papers through Japanese stylometric analysis", *PLOS ONE* 18(8): e0288453, 2023. https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0288453
 - 〔Zaitsu2024〕 Wataru Zaitsu et al. *PLOS ONE* 19(3): e0299031, 2024. https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0299031
 
-The documents of section 2 are those listed in `flow-japanese.md` section 5;
-their text stays out of this repository, as do the drafts.
+The documents of sections 2.1 to 2.3 are those listed in `flow-japanese.md`
+section 5, and the table of 2.4 names its own. Their text stays out of this
+repository, as do the drafts.
 
 Not read: 村田・大野・松原 (2010), whose figures come through 〔伊藤2012〕, and
 言語処理学会第32回年次大会 P3-13 on the 読点 of web novels written by LLMs,

@@ -16,6 +16,9 @@ findings alone go to Claude as additionalContext and leave the write in place.
 A new Japanese Markdown or text file also runs scripts/flow.py and
 scripts/norm.py. A file flow.py marks flat, or norm.py marks off its baseline of
 human-written text, gets a note in the same way, which never blocks.
+A Japanese Markdown or text file also runs scripts/touten.py, which changes
+nothing here. A 読点 its table takes out of a changed line blocks, and so does a
+changed sentence it lists as heavy.
 A counter per file stops reporting a set of findings after it has blocked 3
 times in a row. A file in a folder named claude-reply is a reply draft: the
 register rows flagged chat stay out, as they do for replies.
@@ -54,6 +57,8 @@ from lint_changes import patch_lines
 from lint_report import (
     JA_ADVISORY,
     JA_BLOCKING,
+    comma_findings,
+    comma_notes,
     finding_notes,
     hit_lines,
     plan_notes,
@@ -63,7 +68,7 @@ from lint_report import (
     textlint_lines,
 )
 from lint_state import MAX_BLOCKS, log_reply, repeats_blocks, session_id, state_dir
-from lint_tools import flat_profile, off_norm, run_json
+from lint_tools import flat_profile, off_norm, run_json, touten_report
 
 HOME = Path(os.environ.get("PROSE_LINT_HOME") or Path.home() / ".prose-lint")
 PROSE = {".md", ".markdown", ".txt", ".html", ".htm"}
@@ -201,13 +206,17 @@ def holds_rows(path: Path) -> bool:
 
 
 def collect_findings(path: Path, content: str, fmt: str, lines, hits: list[dict]):
-    """Return (blocking, advisory, notation, hits, flat, norm) for a file, cut to `lines` when given."""
+    """Return (blocking, advisory, notation, hits, flat, norm, removed, heavy), cut to `lines` when given.
+
+    removed and heavy are touten.py's findings: the 読点 its table takes out, and its heavy sentences.
+    """
     if (
         path.suffix.lower() in CODE
     ):  # identifiers are ASCII: the register's Japanese hits fall in comments and strings
         hits = [h for h in hits if JAPANESE.search(h["matched"])]
         blocking, advisory, notation = [], [], 0
         flat = norm = None
+        removed, heavy = [], []
     else:
         # Routed on the running text: markup, styles and code fences hold no hiragana.
         lang = (
@@ -227,13 +236,16 @@ def collect_findings(path: Path, content: str, fmt: str, lines, hits: list[dict]
         norm = (
             off_norm(path) if lang == "ja" and fmt == "md" and lines is None else None
         )
+        removed, heavy = comma_findings(
+            touten_report(path) if lang == "ja" and fmt == "md" else None
+        )
     if lines is not None:
-        blocking, advisory, hits = (
+        blocking, advisory, hits, removed, heavy = (
             [f for f in found if f.get("line") in lines]
-            for found in (blocking, advisory, hits)
+            for found in (blocking, advisory, hits, removed, heavy)
         )
         notation = 0
-    return blocking, advisory, notation, hits, flat, norm
+    return blocking, advisory, notation, hits, flat, norm, removed, heavy
 
 
 def lint_file(data: dict) -> int:
@@ -253,11 +265,11 @@ def lint_file(data: dict) -> int:
 
     fmt = "html" if suffix in (".html", ".htm") else "md"
     hits = register_hits(content, fmt, chat="claude-reply" in parts)
-    blocking, advisory, notation, hits, flat, norm = collect_findings(
+    blocking, advisory, notation, hits, flat, norm, removed, heavy = collect_findings(
         path, content, fmt, lines, hits
     )
 
-    has_block = bool(blocking or hits)
+    has_block = bool(blocking or hits or removed or heavy)
     key = hashlib.sha256(str(path).lower().encode("utf-8")).hexdigest()[:32]
     counter = (
         state_dir() or Path(tempfile.gettempdir())
@@ -266,11 +278,12 @@ def lint_file(data: dict) -> int:
         counter.unlink(missing_ok=True)
         if not (advisory or flat or norm):
             return 0
-    elif repeats_blocks(counter, blocking, hits):
+    elif repeats_blocks(counter, blocking + removed + heavy, hits):
         return 0
 
     out = [f"[prose-lint] {path}"]
     out += finding_notes(blocking, hits, advisory, notation)
+    out += comma_notes(removed, heavy)
     out += profile_notes(flat, norm)
     if has_block:
         out.append(
