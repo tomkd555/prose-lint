@@ -36,8 +36,13 @@ the same way by the morphological analysis once it is gone (「この先、生�
 先生), no two kanji may meet across the gap, and the text with every 読点 removed must be the same
 before and after. The script inserts nothing and moves nothing.
 
---json prints {"file", "commas", "per_1000", "per_1000_after", "removed": [{"line", "kind", "word",
-"excerpt", "reason"}], "fixed"}. Exit code 0; 1 on an input error.
+A sentence that holds 4 読点 or more once those are out is heavy, and the script lists it after the
+deletions. The table has no row for it: the sentence goes back to the writer, who splits it or sets
+its parallel items in a list (references/touten-japanese.md, section 2.4).
+
+--json prints {"file", "commas", "per_1000", "per_1000_after", "heavy": [{"line", "commas", "chars",
+"excerpt"}], "removed": [{"line", "kind", "word", "excerpt", "reason"}], "fixed"}. Exit code 0; 1 on
+an input error.
 """
 
 from __future__ import annotations
@@ -71,6 +76,9 @@ MID_CONJUNCTIONS = {"及び", "並びに", "又は", "若しくは", "且つ", "
 # Commas to 1,000 characters, the median document of each kind (references/touten-japanese.md, section 2).
 BUSINESS_PER_1000 = (21, 28)
 MINISTRY_PER_1000 = 35
+# textlint's technical-writing preset allows 3 読点 to a sentence. Under 90 characters, the reports and
+# technical documents counted hold this many in 5 of 284 sentences (references/touten-japanese.md, 2.4).
+HEAVY_COMMAS = 4
 
 
 def tokenizer():
@@ -224,8 +232,36 @@ def fix(text: str, tok=None) -> tuple[str, list[dict], int, int]:
     return text, done, commas or 0, length or 0
 
 
+def heavy_sentences(text: str) -> list[dict]:
+    """Return the sentences of running prose that hold HEAVY_COMMAS 読点 or more, in the order of the text.
+
+    Each row is {"line", "commas", "chars", "excerpt"}: the line the sentence starts on, its count of
+    読点, its length without spaces and its first characters.
+    """
+    rows = []
+    for par, offs in paragraphs(text):
+        for a, b in sentences(par):
+            n = sum(par[a:b].count(c) for c in COMMAS)
+            if n >= HEAVY_COMMAS:
+                raw = "".join(text[k] for k in offs[a:b]).strip()
+                rows.append(
+                    {
+                        "line": text.count("\n", 0, offs[a]) + 1,
+                        "commas": n,
+                        "chars": len(re.sub(r"\s", "", raw)),
+                        "excerpt": raw[:24],
+                    }
+                )
+    return rows
+
+
 def report(
-    path: str, removed: list[dict], commas: int, length: int, fixed: bool
+    path: str,
+    removed: list[dict],
+    commas: int,
+    length: int,
+    fixed: bool,
+    heavy: list[dict] | None = None,
 ) -> dict:
     rate = round(commas * 1000 / length, 1) if length else 0.0
     left = length - len(removed)
@@ -235,6 +271,7 @@ def report(
         "commas": commas,
         "per_1000": rate,
         "per_1000_after": after,
+        "heavy": heavy or [],
         "fixed": fixed,
         "removed": [
             {k: r[k] for k in ("line", "kind", "word", "excerpt", "reason")}
@@ -271,8 +308,8 @@ def main() -> int:
             with open(path, "w", encoding="utf-8", newline="") as f:
                 f.write(fixed)
     else:
-        _, removed, commas, length = fix(text)
-    out = report(str(path), removed, commas, length, args.fix)
+        fixed, removed, commas, length = fix(text)
+    out = report(str(path), removed, commas, length, args.fix, heavy_sentences(fixed))
     if args.json:
         print(json.dumps(out, ensure_ascii=False, indent=2))
         return 0
@@ -285,6 +322,10 @@ def main() -> int:
     )
     for r in out["removed"]:
         print(f"L{r['line']} {r['kind']} {r['excerpt']} — {r['reason']}")
+    for h in out["heavy"]:
+        print(
+            f"L{h['line']} heavy {h['excerpt']}… — {h['commas']} 読点 in a sentence of {h['chars']} characters"
+        )
     return 0
 
 
