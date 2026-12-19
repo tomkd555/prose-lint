@@ -131,6 +131,27 @@ the head of the report (「style: business - 設計書、読み手は開発者�
 The `article` and `slides` styles also run the stop-ai-slop-jp layer in Step
 3a.
 
+A `business` document that is a proposal or a report also gets a **kind**,
+`proposal` or `report`. Settle it in this order and stop at the first line
+that applies:
+
+1. A calling skill passed `kind=proposal` or `kind=report`: take that value.
+2. The title or the file name holds 設計書, 仕様書, 手順書, 議事録, 障害報告,
+   月次報告 or 週次報告: the document gets no kind.
+3. The request, the file name or the title holds 提案書, ご提案 or 企画提案:
+   `proposal`. So does a document whose headings hold two or more of 提案の背景,
+   提案内容, 実施体制, スケジュール and 費用.
+4. The request, the file name or the title holds 調査報告書, 検討報告書 or
+   評価報告書: `report`. So does a document whose headings hold two or more of
+   調査の目的, 調査方法, 調査結果, 考察, 提言, 現状分析, 課題, 評価結果 and
+   今後の進め方.
+
+Every other `business` document gets no kind. The kind goes in the style line
+(「style: business (proposal) - 提案書、読み手は顧客の担当者、敬体」). The
+`slides` style and a `business` document with a kind run the remnants register
+in Step 3a. A `business` document with a kind also runs the Rewrite group of
+the stop-ai-slop-jp register there.
+
 `{SKILL_DIR}/references/exemplars-japanese.md` quotes present-day Japanese
 that institutions and award committees hold up as well written. It quotes these
 for each style:
@@ -427,7 +448,9 @@ essays. Its files sit in `{SKILL_DIR}/references/stop-ai-slop-jp/`. `rules.md`
 is its `SKILL.md`: the core rules, the quick check, the five-axis score and
 the fix order. `phrases.md`, `structures.md` and `examples.md` are its
 references; a link in `rules.md` to `references/<file>` means the file beside
-it. The layer runs on the `article` and `slides` styles and on no other.
+it. The layer runs in full on the `article` and `slides` styles. A `business`
+document with a kind runs the Rewrite group of the register, as the end of
+this section says. Every other style leaves the layer out.
 
 The register is `$PROSE_LINT_SLOP_REGISTER`, else `{HOME}/slop.md`, else
 `assets/slop.sample.md`. Its 31 rows restate `phrases.md` and the symbol rules
@@ -476,6 +499,93 @@ The fix order of `rules.md` is stance, false agency, structure templates,
 words and phrases, then symbols. This order settles which hit leads when one
 sentence carries several. It also settles the order of the layer's findings in
 the report. Each sentence is still rewritten once, in the main pass.
+
+A `business` document whose kind is `proposal` or `report` runs one part of
+this layer, the Rewrite group of the register:
+
+```
+prose-lint-run uv run {SKILL_DIR}/scripts/register.py --slop --group Rewrite <file>
+```
+
+`--group` takes the name of one `## ` heading of a register and matches the
+rows under it. The first output line then names the group and the rows read
+(`10 of 31 rows, group Rewrite`). A name the register lacks ends the run with
+exit code 1 and the names of the register's groups on stderr. The whole
+register gave a median of 137.5 hits a document on 22 research reports that
+consulting firms and think tanks wrote, and nearly all of them fell in the
+Count and Read in context groups. The Rewrite group gave 4 hits in the 22
+reports. The reader's stop-ai-slop-jp reading, the five-axis score and the
+rulings above stay with `article` and `slides`.
+
+### The remnants register (`slides`, proposals and reports)
+
+```
+prose-lint-run uv run {SKILL_DIR}/scripts/register.py --remnants <file>
+```
+
+The register is `$PROSE_LINT_REMNANTS_REGISTER`, else `{HOME}/remnants.md`,
+else `assets/remnants.sample.md`. Its rows match what an AI draft leaves in a
+deliverable. The layer runs on the `slides` style and on a `business` document
+whose kind is `proposal` or `report` (Step 2). Every other document leaves it
+out. The head of the sample gives each row's counts in 75 human documents and
+in 30 drafts by three Claude models, with the limits of that measurement.
+
+Each hit carries its group in brackets. The group settles what happens to the
+text.
+
+- `[Rewrite]`: a sentence the writer of the draft addressed to the person who
+  asked for it. It asks for data and offers a revision, or it describes the
+  tool's environment. Delete each hit. Where the same sentence also holds
+  something the document needs, keep that part.
+- `[Confirm]`: a placeholder with no value in it (○％, 【 】, [金額],
+  【要確認】), and a note that a figure is provisional. The text stays as it
+  is, and its place goes under 確認事項 in the report. A placeholder takes a
+  value only where the source material states that value. Source material is a
+  file or a passage the user hands over with the request as the ground of the
+  document's figures. Where the material lacks the value, the placeholder
+  stays. No fix fills it from a guess, and no fix puts a word such as 未計測 in
+  its place. The note stays too: once it is cut, a provisional figure reads as
+  a settled one. A hit on a quoted form wording, a sample screen or a legend is
+  kept, with that reason.
+- `[Read in context]`: a list item that opens with a bold label and a colon,
+  and an offer of more work or another format. Rule each by the sentence and
+  the list around it. A bold-label item becomes a sentence or a table row with
+  every item kept. A plain label (`- 国内食品：`) stays, and so does a list of
+  a specification's fields or parameters. An offer that is part of the
+  proposal stays, written as work the proposal includes. An offer the proposal
+  leaves out is deleted.
+
+Two trials on the 30 drafts set these groups, each on sonnet with the hits and
+the row text alone. With the placeholder row worded 「実際の数値と名称を書く」,
+2 of 22 drafts came back holding content the draft lacked: a market size with
+its year, and words such as 未計測 on 6 lines that held blanks. With the
+present wording none did.
+With the offer and the note in one Rewrite row, 17 of 20 notes on provisional
+figures left the body. With the note in the Confirm group all 20 stayed.
+
+Three pairs show the handling:
+
+```text
+A placeholder takes the value the source material states, and stays where the material has none
+Before: 導入後は、問合せ対応の工数を○％削減できる見込みです。
+After, where the material states 「削減率 18％」: 導入後は、問合せ対応の工数を18％削減できる見込みです。
+After, where the material has no value: the sentence stays, and 確認事項 lists 「12 行目の削減率」.
+
+An offer to the requester goes, and the note on provisional figures stays
+Before: 以上が提案書の案です。対象部門の人数を教えていただければ、費用の章を具体化します。なお、費用の数値は仮置きです。
+After: なお、費用の数値は仮置きです。
+確認事項: 費用の章の数値は仮の値である。確定した値を入れた後に、この注記を削る。
+
+A bold label comes off, and the item reads as a sentence
+Before: - **導入効果：** 月次の集計にかかる日数を3日から1日に短縮
+After: - 導入により、月次の集計にかかる日数を3日から1日に短縮
+```
+
+A deck from a `.pptx` holds no bold markup, because `pptx_text.py` writes
+none, so the bold-label row stays silent on it. A placeholder inside a chart
+or SmartArt is out of the script's reach; Step 1 names those shapes by slide.
+A span that this register and another both match is one finding, ruled under
+the stricter group.
 
 ### natural-japanese lint
 
@@ -1043,6 +1153,27 @@ fixes had to cause stays, with that reason. One such mark comes from a
 the `ending_run` and `lone_run` passages of the fixed file; rule on those that
 hold a rewritten sentence.
 
+Then list what the fixes brought in. This step runs on every Japanese
+document, whatever its style and kind:
+
+```
+prose-lint-run uv run {NJ}/newfacts.py <tmp>/original.md <file>
+```
+
+`newfacts.py` prints each number, proper noun and Latin-letter word that the
+fixed file holds and the original lacks. Where the user handed over source
+material, write `<tmp>/original.md` followed by the text of the material to
+`<tmp>/original-with-sources.md` and pass that file as the first argument. A
+value a fix took from the material then stays off the list. Check each listed
+word against the original and the material. A word that either of them holds
+in another notation stays. A sentence that holds a value neither of them has
+goes back to its wording in `<tmp>/original.md`, and its place goes under
+確認事項 in the report. The script reads numbers, proper nouns and Latin-letter
+words alone, so a detail added in ordinary nouns passes it. For that reason,
+read each line that drew a placeholder hit of the remnants register beside
+its line in `<tmp>/original.md`. Where a word such as 未計測 took the place of
+the placeholder, the line goes back to the original.
+
 Then run natural-japanese's second run and launch the
 reader once more, fresh, on the fixed file. Its prompt holds the first read's
 fields and `ranges`. The `ranges` field holds the line ranges of the
@@ -1338,10 +1469,17 @@ already renders one way keeps that rendering.
     why each stays
   - every tie a flow fix added
   - the count of body sentences changed out of the total by `flow.py`'s count
+  - each word `newfacts.py` listed, with its ruling
   - what the second read of the rewrites returned
 
   A score alone says nothing about the register hits, so it never replaces the
   ledger.
+- Where the remnants register gave a `[Confirm]` hit, or a sentence went back
+  to the original after `newfacts.py`, close the report with a 確認事項
+  section. It lists each placeholder left in the text by its line, or by its
+  slide for a deck, with the value the place waits for. It lists each figure
+  that a note on provisional values points at. It also lists each place where
+  a sentence went back to the original.
 - For English, open with the style line, then one line. That line gives the count of ai-tells,
   `AISigns.Chatbot` and `AISigns.Emoji` hits and the count per 1,000 words. Both come from the
   vale run before the fixes. The count is `prose-lint-run vale --output line` piped to a count
