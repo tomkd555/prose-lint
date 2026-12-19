@@ -40,7 +40,8 @@ read through Markdown emphasis, links and full-width Latin letters. A row whose
 pattern does not compile is reported on stderr.
 
 Usage:
-    uv run register.py [--register <vocabulary.md> | --academic | --translationese | --slop] [--json] <file>
+    uv run register.py [--register <vocabulary.md> | --academic | --translationese | --slop | --remnants]
+                       [--group <name>] [--json] <file>
     uv run register.py --blank-front-matter <file>
 
 --blank-front-matter prints the file with its front matter as blank lines, for vale, which
@@ -55,7 +56,11 @@ $PROSE_LINT_TRANSLATIONESE_REGISTER, else translationese.md in the same home, el
 assets/translationese.sample.md.
 --slop reads the register of stop-ai-slop-jp's phrase lists: $PROSE_LINT_SLOP_REGISTER, else
 slop.md in the same home, else assets/slop.sample.md.
-Exit code 0 on any number of hits; 1 on an input error.
+--remnants reads the register of what an AI draft leaves in a proposal, a report or a deck:
+$PROSE_LINT_REMNANTS_REGISTER, else remnants.md in the same home, else assets/remnants.sample.md.
+--group <name> matches the rows under one `## ` heading of the register and leaves the others
+out; the first output line then reads `(10 of 31 rows, group Rewrite)`.
+Exit code 0 on any number of hits; 1 on an input error or a group the register lacks.
 """
 
 from __future__ import annotations
@@ -81,6 +86,11 @@ REGISTERS = {
         "translationese.sample.md",
     ),
     "slop": ("PROSE_LINT_SLOP_REGISTER", "slop.md", "slop.sample.md"),
+    "remnants": (
+        "PROSE_LINT_REMNANTS_REGISTER",
+        "remnants.md",
+        "remnants.sample.md",
+    ),
 }
 
 
@@ -369,6 +379,12 @@ def main() -> int:
     group.add_argument(
         "--slop", action="store_true", help="read the stop-ai-slop-jp register"
     )
+    group.add_argument(
+        "--remnants", action="store_true", help="read the register of AI-draft remnants"
+    )
+    ap.add_argument(
+        "--group", metavar="NAME", help="match the rows of one group of the register"
+    )
     ap.add_argument("--json", action="store_true")
     ap.add_argument(
         "--blank-front-matter",
@@ -392,6 +408,8 @@ def main() -> int:
         if args.translationese
         else "slop"
         if args.slop
+        else "remnants"
+        if args.remnants
         else "general"
     )
     reg = args.register or default_register(kind)
@@ -401,6 +419,18 @@ def main() -> int:
     except (OSError, UnicodeDecodeError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
+    rows = f"{len(entries)} rows"
+    if args.group:
+        names = list(dict.fromkeys(e["group"] for e in entries if e["group"]))
+        if args.group not in names:
+            print(
+                f'error: no group "{args.group}" in {reg}; its groups: {", ".join(names) or "none"}',
+                file=sys.stderr,
+            )
+            return 1
+        total = len(entries)
+        entries = [e for e in entries if e["group"] == args.group]
+        rows = f"{len(entries)} of {total} rows, group {args.group}"
     hits = find_hits(
         content,
         entries,
@@ -415,7 +445,7 @@ def main() -> int:
             )
         )
     else:
-        print(f"register: {reg} ({len(entries)} rows)")
+        print(f"register: {reg} ({rows})")
         for h in hits:
             why = f" ({h['why']})" if h["why"] else ""
             group = f" [{h['group']}]" if h["group"] else ""

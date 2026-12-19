@@ -5,7 +5,7 @@
 Copies the textlint and vale configs from assets/ to ~/.prose-lint (or
 $PROSE_LINT_HOME), runs `npm install` for textlint and `vale sync` for the vale
 packages, and copies the sample registers to vocabulary.md, academic.md,
-translationese.md and slop.md unless they are already there. The directory
+translationese.md, slop.md and remnants.md unless they are already there. The directory
 sits outside the plugin, so an update of the plugin keeps it; a register that
 differs from the shipped sample is named so the new rows can be merged. Safe to run again: package.json, the prh rule file, the fukushi dictionary
 and the AISigns and JaEnglish vale styles are refreshed, while a config file already in place (.textlintrc*.json,
@@ -189,6 +189,7 @@ def main():
         ("academic.sample.md", "academic.md"),
         ("translationese.sample.md", "translationese.md"),
         ("slop.sample.md", "slop.md"),
+        ("remnants.sample.md", "remnants.md"),
     ):
         if not (HOME / name).exists():
             shutil.copy(ASSETS / sample, HOME / name)
